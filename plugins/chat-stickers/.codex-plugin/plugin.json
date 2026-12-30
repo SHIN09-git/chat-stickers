@@ -1,0 +1,28 @@
+{
+  "name": "chat-stickers",
+  "version": "1.2.0",
+  "description": "打开本机表情库，批量导入表情、手动发图，或在授权后让 Codex 按语境回图。",
+  "author": {
+    "name": "SHIN09-git",
+    "url": "https://github.com/SHIN09-git"
+  },
+  "homepage": "https://github.com/SHIN09-git/chat-stickers",
+  "repository": "https://github.com/SHIN09-git/chat-stickers",
+  "license": "MIT",
+  "skills": "./skills/",
+  "requires_local_executor": true,
+  "interface": {
+    "displayName": "表情库 · Chat Stickers",
+    "shortDescription": "导入自己的表情包，和 Codex 斗图",
+    "longDescription": "支持 Windows x64 和 macOS 13+（测试版）。从 QQ、文件夹或剪贴板批量导入，预览动图，按需更换图库位置。首次打开下载并校验本机桌面程序。Windows 需要 Python 3。主动回图默认关闭，开启后识别缩略图会消耗额度。",
+    "developerName": "SHIN09-git",
+    "category": "Productivity",
+    "composerIcon": "./assets/sticker.png",
+    "logo": "./assets/sticker.png",
+    "defaultPrompt": [
+      "打开表情库",
+      "怎么从 QQ 导入表情？",
+      "怎么更改图库的存放位置？"
+    ]
+  }
+}

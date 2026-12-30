@@ -1,0 +1,2 @@
+cf653806cd98d3ea26b66b2e00d96fa089f93dbfcd58d26445a85b38bfebaacd  ChatStickers-v1.2.0-win-x64.zip
+55da94a2da10fda9f52d9fbbcd129a49dc29888143143a0a9f1d1a155a12a6a7  ChatStickers-v1.2.0-macOS-universal.zip

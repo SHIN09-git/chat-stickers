@@ -1,0 +1,20 @@
+{
+  "name": "shin09-stickers",
+  "interface": {
+    "displayName": "Chat Stickers"
+  },
+  "plugins": [
+    {
+      "name": "chat-stickers",
+      "source": {
+        "source": "local",
+        "path": "./plugins/chat-stickers"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

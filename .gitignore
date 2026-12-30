@@ -4,6 +4,7 @@ __pycache__/
 *.pyc
 tests/*
 !tests/test_pick.py
+!tests/test_plugin.py
 !tests/make_fixtures.py
 skill/chat-stickers/assets/pack/
 skill/chat-stickers/assets/catalog.json
@@ -34,6 +35,7 @@ media/
 *--????????????????.webp
 u-????????????????.json
 picker.json
+location.json
 button.json
 added.json
 hidden.json

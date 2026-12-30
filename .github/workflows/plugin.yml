@@ -1,0 +1,48 @@
+name: Codex marketplace
+on:
+  push:
+    branches: [codex-plugin, main]
+    paths: ['plugins/**', '.agents/plugins/**', '.github/workflows/plugin.yml', 'tests/test_plugin.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-26-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install Codex CLI
+        run: npm install --global @openai/codex@0.180.0
+      - name: Verify Git marketplace install and refresh
+        shell: bash
+        run: |
+          set -eu
+          python3 tests/test_plugin.py
+      - name: Check Mac bootstrap with the verified package
+        if: runner.os == 'macOS'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          # Before a release, use the latest tested universal archive.
+          name=ChatStickers-v1.2.0-macOS-universal.zip
+          if ! gh release download v1.2.0 -p "$name" -D "$RUNNER_TEMP"; then
+            build="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=ChatStickers-universal" --jq '.artifacts | map(select(.expired == false)) | first | .workflow_run.id')"
+            gh run download "$build" -n ChatStickers-universal -D "$RUNNER_TEMP"
+          fi
+          export HOME="$RUNNER_TEMP/test-user"
+          script=plugins/chat-stickers/skills/chat-stickers/scripts/mac.sh
+          test "$(/bin/bash "$script" --status)" = off
+          if /bin/bash "$script" --install-zip README.md; then exit 1; fi
+          /bin/bash "$script" --install-zip "$RUNNER_TEMP/$name"
+          test "$(/bin/bash "$script" --status)" = off
+          test -z "$(/bin/bash "$script" --suggest '加油')"
+          echo 'PASS: native package checksum, signature and opt-out'
