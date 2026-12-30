@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-26-intel]
+        os: [windows-latest, macos-26-intel, macos-15]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 12
     steps:
@@ -37,6 +37,12 @@ jobs:
           if ! gh release download v1.2.0 -p "$name" -D "$RUNNER_TEMP"; then
             build="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=ChatStickers-universal" --jq '.artifacts | map(select(.expired == false)) | first | .workflow_run.id')"
             gh run download "$build" -n ChatStickers-universal -D "$RUNNER_TEMP"
+          fi
+          if [ "$(uname -m)" = arm64 ]; then
+            mkdir -p dist
+            cp "$RUNNER_TEMP/$name" dist/
+            bash Mac/Tests/check.sh
+            bash Mac/Tests/verify.sh "$RUNNER_TEMP/fixtures" "$RUNNER_TEMP/verify"
           fi
           export HOME="$RUNNER_TEMP/test-user"
           script=plugins/chat-stickers/skills/chat-stickers/scripts/mac.sh

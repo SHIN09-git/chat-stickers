@@ -15,10 +15,11 @@ assert CLI
 
 
 def verify(temp):
+    (temp / "codex").mkdir()
     env = dict(os.environ, CODEX_HOME=str(temp / "codex"))
 
     def run(*args):
-        raw = subprocess.check_output([CLI, "plugin", *args, "--json"], cwd=temp, env=env)
+        raw = subprocess.check_output([CLI, "plugin", *args, "--json"], cwd=temp, env=env, timeout=150)
         return json.loads(raw)
 
     args = ["marketplace", "add", "SHIN09-git/chat-stickers"]
@@ -42,5 +43,5 @@ def verify(temp):
 
 
 if __name__ == "__main__":
-    with TemporaryDirectory() as directory:
+    with TemporaryDirectory(dir=ROOT.parent) as directory:
         verify(Path(directory))
