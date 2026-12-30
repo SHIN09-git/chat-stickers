@@ -3,41 +3,52 @@ on:
   push:
     branches: [macos-beta]
   workflow_dispatch:
-concurrency:
-  group: macos-beta-build
-  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
-  check:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-latest, macos-26-intel]
-    runs-on: ${{ matrix.os }}
+  build:
+    name: Build and test on Intel
+    runs-on: macos-26-intel
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - name: Prepare synthetic test images
+      - name: Build universal app and test the extracted ZIP
         run: |
-          python3 -m venv "$RUNNER_TEMP/venv"
-          "$RUNNER_TEMP/venv/bin/pip" install --quiet pillow
-          "$RUNNER_TEMP/venv/bin/python" tests/make_fixtures.py "$RUNNER_TEMP/fixtures"
-      - name: Test macOS library
-        run: |
-          swiftc -swift-version 5 -whole-module-optimization Mac/Library.swift Mac/QQ.swift Mac/Recognition.swift Mac/Tests/main.swift -o "$RUNNER_TEMP/check"
-          "$RUNNER_TEMP/check" "$RUNNER_TEMP/fixtures"
-      - name: Build universal app and test the rendered gallery
-        if: always() && !cancelled()
-        run: bash Mac/build.sh "$RUNNER_TEMP/fixtures"
-      - name: Save the verified application and gallery snapshot
-        uses: actions/upload-artifact@v6
+          test "$(uname -m)" = x86_64
+          bash Mac/Tests/check.sh
+          bash Mac/build.sh "$RUNNER_TEMP/fixtures"
+      - uses: actions/upload-artifact@v6
         with:
-          name: ChatStickers-${{ matrix.os }}
+          name: ChatStickers-universal
           path: |
             dist/*.zip
             dist/mac-panel.png
+          if-no-files-found: error
+          retention-days: 7
+
+  apple-silicon:
+    name: Verify same ZIP on Apple silicon
+    needs: build
+    runs-on: macos-26
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          name: ChatStickers-universal
+          path: dist
+      - name: Verify the library, signature, launcher, gallery and consent
+        run: |
+          test "$(uname -m)" = arm64
+          bash Mac/Tests/check.sh
+          bash Mac/Tests/verify.sh "$RUNNER_TEMP/fixtures" "$RUNNER_TEMP/verify"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Apple-silicon-preview
+          path: dist/mac-panel.png
           if-no-files-found: error
           retention-days: 7

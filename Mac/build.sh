@@ -23,12 +23,6 @@ codesign --force --sign - --timestamp=none "$app"
 codesign --verify --strict --verbose=2 "$app"
 ditto -c -k --norsrc --keepParent "$app" dist/ChatStickers-v1.2.0-beta.1-macOS-universal.zip
 if [[ $# == 1 ]]; then
-  mkdir -p "$out/verify"
-  ditto -x -k dist/ChatStickers-v1.2.0-beta.1-macOS-universal.zip "$out/verify"
-  codesign --verify --strict --verbose=2 "$out/verify/Chat Stickers.app"
-  bin="$out/verify/Chat Stickers.app/Contents/MacOS/ChatStickers"
-  "$bin" --test-render "$1" "$PWD/dist/mac-panel.png"
-  test -s dist/mac-panel.png
-  test "$("$bin" --pick --status)" = off
+  bash Mac/Tests/verify.sh "$1" "$out/verify"
 fi
 printf 'App: %s\n' "$app"
