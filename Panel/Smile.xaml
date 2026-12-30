@@ -1,0 +1,30 @@
+<Window x:Class="ChatStickers.Smile" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="表情按钮" Width="30" Height="30" WindowStyle="None"
+ ResizeMode="NoResize" AllowsTransparency="True" Background="Transparent"
+ ShowInTaskbar="False" ShowActivated="False" Topmost="True" Focusable="False"
+ WindowStartupLocation="Manual" UseLayoutRounding="True">
+ <Window.Resources>
+  <ResourceDictionary Source="Icon.xaml"/>
+ </Window.Resources>
+ <Grid Background="Transparent" Cursor="Hand" ToolTip="表情库" ToolTipService.InitialShowDelay="650"
+       AutomationProperties.Name="打开表情库"
+       MouseLeftButtonDown="Pressed" MouseLeftButtonUp="Released" MouseMove="Moved" LostMouseCapture="Lost">
+  <Border CornerRadius="12">
+   <Border.Style>
+    <Style TargetType="Border">
+     <Style.Triggers>
+      <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Grid}}" Value="True">
+       <Setter Property="Background" Value="#327F858C"/>
+      </DataTrigger>
+     </Style.Triggers>
+    </Style>
+   </Border.Style>
+   <Image Width="22" Height="22" Source="{StaticResource Sticker}" RenderTransformOrigin="0.5,0.5">
+    <Image.RenderTransform>
+     <ScaleTransform ScaleX="0.8" ScaleY="0.8"/>
+    </Image.RenderTransform>
+   </Image>
+  </Border>
+ </Grid>
+</Window>

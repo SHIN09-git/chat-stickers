@@ -1,0 +1,84 @@
+<ContextMenu x:Class="ChatStickers.DropMenu" x:ClassModifier="internal"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Placement="Bottom" VerticalOffset="-5" Background="Transparent" BorderThickness="0"
+ FontFamily="Microsoft YaHei UI" FontSize="14" Foreground="#282B30"
+ HasDropShadow="False" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+ <ContextMenu.Resources>
+  <Style x:Key="{x:Static MenuItem.SeparatorStyleKey}" TargetType="Separator">
+   <Setter Property="Template">
+    <Setter.Value><ControlTemplate TargetType="Separator">
+     <Border Height="1" Background="#E8EBEF" Margin="9,5"/>
+    </ControlTemplate></Setter.Value>
+   </Setter>
+  </Style>
+  <Style TargetType="MenuItem">
+   <Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="Foreground" Value="#282B30"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="MenuItem">
+      <Border x:Name="Row" Background="Transparent" CornerRadius="8" Height="36" Padding="10,0">
+       <Grid>
+        <Grid.ColumnDefinitions>
+         <ColumnDefinition Width="28"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+        <Grid Width="18" Height="18" HorizontalAlignment="Left">
+         <Path x:Name="Glyph" Data="{Binding Tag,RelativeSource={RelativeSource TemplatedParent}}" Stroke="#535963" StrokeThickness="1.45"
+               StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+         <Path x:Name="Check" Visibility="Collapsed" Data="M3,9 L7,13 L15,5" Stroke="#292C31" StrokeThickness="1.8"
+               StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+        </Grid>
+        <ContentPresenter Grid.Column="1" ContentSource="Header" VerticalAlignment="Center" RecognizesAccessKey="False"/>
+        <Border Grid.Column="2" x:Name="Switch" Visibility="Collapsed" Width="29" Height="17"
+                Background="#CFD3D9" CornerRadius="9" Margin="7,0,0,0">
+         <Ellipse x:Name="Knob" Width="13" Height="13" Margin="2" Fill="White" HorizontalAlignment="Left"/>
+        </Border>
+       </Grid>
+      </Border>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsChecked" Value="True">
+        <Setter TargetName="Check" Property="Visibility" Value="Visible"/>
+        <Setter Property="FontWeight" Value="DemiBold"/>
+       </Trigger>
+       <Trigger Property="IsCheckable" Value="True">
+        <Setter TargetName="Check" Property="Visibility" Value="Collapsed"/>
+        <Setter TargetName="Switch" Property="Visibility" Value="Visible"/>
+        <Setter Property="FontWeight" Value="Normal"/>
+       </Trigger>
+       <MultiTrigger>
+        <MultiTrigger.Conditions>
+         <Condition Property="IsChecked" Value="True"/>
+         <Condition Property="IsCheckable" Value="True"/>
+        </MultiTrigger.Conditions>
+        <Setter TargetName="Switch" Property="Background" Value="#292C31"/>
+        <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right"/>
+       </MultiTrigger>
+       <Trigger Property="IsEnabled" Value="False">
+        <Setter TargetName="Row" Property="Opacity" Value="0.46"/>
+        <Setter Property="Cursor" Value="Arrow"/>
+       </Trigger>
+       <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="Row" Property="Background" Value="#EFF1F4"/></Trigger>
+       <Trigger Property="IsPressed" Value="True"><Setter TargetName="Row" Property="Background" Value="#DFE3E9"/></Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+ </ContextMenu.Resources>
+ <ContextMenu.Template>
+  <ControlTemplate TargetType="ContextMenu">
+   <Grid Margin="10,10,10,14">
+    <Border Background="White" CornerRadius="13">
+     <Border.Effect><DropShadowEffect Color="#232933" BlurRadius="13" Direction="270" ShadowDepth="3" Opacity=".18"/></Border.Effect>
+    </Border>
+    <Border Background="White" BorderBrush="#DFE2E7" BorderThickness="1" CornerRadius="13" Padding="5">
+     <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle"/>
+    </Border>
+   </Grid>
+  </ControlTemplate>
+ </ContextMenu.Template>
+ <ContextMenu.ItemsPanel>
+  <ItemsPanelTemplate><StackPanel IsItemsHost="True"/></ItemsPanelTemplate>
+ </ContextMenu.ItemsPanel>
+</ContextMenu>
