@@ -86,8 +86,10 @@ public partial class Picker:Window {
         Application.Current.Shutdown();
     }
     internal void Folder(Action<ProcessStartInfo>? launch=null){
+        string? resolved=null;
         try{
             var command=Desktop.FolderCommand(library.UserFiles);
+            resolved=command.ArgumentList[0];
             if(launch!=null)launch(command);
             else{
                 using var explorer=Process.Start(command);
@@ -96,12 +98,12 @@ public partial class Picker:Window {
         }catch(Exception e)when(e is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception
                                   or InvalidOperationException or NotSupportedException or ArgumentException or System.Security.SecurityException){
             var reason=File.Exists(library.UserFiles)?"图库路径被同名文件占用，请检查该文件":
-                e is UnauthorizedAccessException?"无法访问图库文件夹，请检查权限":
-                "请按 Win + R 打开 %LOCALAPPDATA%\\ChatStickers\\library";
+                e is UnauthorizedAccessException or System.ComponentModel.Win32Exception {NativeErrorCode:5}?"无法访问图库文件夹，请检查权限":
+                resolved!=null?"请按 Win + R 打开 "+resolved:"无法定位图库文件夹，请检查路径和访问权限";
             if(IsVisible){
                 Status.Text=reason;
                 Dot.Fill=Brushes.DarkOrange;
-            }else tray.ShowBalloonTip(4000,"表情库",reason+"。"+library.UserFiles,WF.ToolTipIcon.Warning);
+            }else tray.ShowBalloonTip(4000,"表情库",reason,WF.ToolTipIcon.Warning);
         }
     }
 #if DEBUG

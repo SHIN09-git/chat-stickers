@@ -3,6 +3,8 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
+using Microsoft.Win32.SafeHandles;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -47,6 +49,34 @@ internal static partial class Desktop {
     internal static int NativeSize=>Marshal.SizeOf<Input>();
     internal static IntPtr TestTarget;
 #endif
+    [DllImport("kernel32.dll",CharSet=CharSet.Unicode,SetLastError=true)]
+    static extern SafeFileHandle CreateFile(string path,uint access,FileShare share,IntPtr security,
+        FileMode creation,uint flags,IntPtr template);
+    [DllImport("kernel32.dll",CharSet=CharSet.Unicode,SetLastError=true)]
+    static extern uint GetFinalPathNameByHandle(SafeFileHandle handle,StringBuilder result,uint length,uint flags);
+
+    // Packaged launchers can redirect AppData. Explorer runs outside that view, so it
+    // needs the backing directory of the actual handle, not the logical input path.
+    internal static string ExplorerPath(string folder){
+        const uint directoryHandle=0x02000000; // FILE_FLAG_BACKUP_SEMANTICS
+        using var handle=CreateFile(folder,0,FileShare.ReadWrite|FileShare.Delete,
+            IntPtr.Zero,FileMode.Open,directoryHandle,IntPtr.Zero);
+        if(handle.IsInvalid)throw new Win32Exception(Marshal.GetLastWin32Error());
+        var buffer=new StringBuilder(512);
+        while(true){
+            uint length=GetFinalPathNameByHandle(handle,buffer,(uint)buffer.Capacity,0);
+            if(length==0)throw new Win32Exception(Marshal.GetLastWin32Error());
+            if(length<buffer.Capacity)break;
+            if(length>32768)throw new PathTooLongException();
+            buffer.EnsureCapacity((int)length+1);
+        }
+        return ShellPath(buffer.ToString());
+    }
+    internal static string ShellPath(string path){
+        if(path.StartsWith(@"\\?\UNC\",StringComparison.OrdinalIgnoreCase))return @"\\"+path[8..];
+        if(path.StartsWith(@"\\?\",StringComparison.Ordinal) && path.Length>6 && path[5]==':')return path[4..];
+        return path;
+    }
     internal static ProcessStartInfo FolderCommand(string path){
         // Pass the directory as one argument, never as a program or a shell command.
         var folder=Directory.CreateDirectory(path);
@@ -55,7 +85,7 @@ internal static partial class Desktop {
         var command=new ProcessStartInfo(Path.Combine(windows,"explorer.exe")){
             UseShellExecute=false,WorkingDirectory=windows
         };
-        command.ArgumentList.Add(folder.FullName);
+        command.ArgumentList.Add(ExplorerPath(folder.FullName));
         return command;
     }
     public static void RoundCorners(IntPtr hwnd) {

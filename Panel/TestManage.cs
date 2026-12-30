@@ -12,6 +12,8 @@ using System.Windows.Input;
 namespace ChatStickers;
 
 internal static partial class Test {
+    [System.Runtime.InteropServices.DllImport("kernel32.dll",CharSet=System.Runtime.InteropServices.CharSet.Unicode,ExactSpelling=true)]
+    static extern int GetCurrentPackageFamilyName(ref uint length,System.Text.StringBuilder name);
     public static int Manage(Application app,string assets,string output){
         Directory.CreateDirectory(output);
         var log=Path.Combine(output,"manage.txt");
@@ -52,9 +54,26 @@ internal static partial class Test {
             picker.Folder(cmd=>launched=cmd);
             Check(Directory.Exists(lib.UserFiles) && launched!=null && !launched.UseShellExecute &&
                   Path.GetFileName(launched.FileName)=="explorer.exe" && Path.IsPathFullyQualified(launched.FileName) &&
-                  launched.ArgumentList.Single()==lib.UserFiles,"missing folder and explorer command");
-            picker.Folder(_=>throw new System.ComponentModel.Win32Exception(5));
-            Check(picker.Status.Text.Contains("Win + R"),"launcher failure");
+                  launched.ArgumentList.Single()==Desktop.ExplorerPath(lib.UserFiles),"missing folder and explorer command");
+            Check(Desktop.ShellPath(@"\\?\C:\图库 空格\library")==@"C:\图库 空格\library" &&
+                  Desktop.ShellPath(@"\\?\UNC\server\share\library")==@"\\server\share\library","shell paths");
+            var local=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                                   "StickerFolderTest-"+Guid.NewGuid().ToString("N"));
+            // An external shell must receive the physical AppData path when launched under MSIX.
+            Directory.CreateDirectory(local);
+            try{
+                var actual=Desktop.FolderCommand(local).ArgumentList.Single();
+                var family=new System.Text.StringBuilder(256);
+                uint len=(uint)family.Capacity;
+                if(GetCurrentPackageFamilyName(ref len,family)==0){
+                    var backing=Path.Combine(Path.GetDirectoryName(local)!,"Packages",family.ToString(),"LocalCache","Local",Path.GetFileName(local));
+                    if(Directory.Exists(backing))Check(string.Equals(actual,backing,StringComparison.OrdinalIgnoreCase),"redirected AppData folder");
+                }
+                Check(Directory.Exists(actual),"resolved folder exists");
+                Log("AppData folder redirected: "+!string.Equals(local,actual,StringComparison.OrdinalIgnoreCase));
+            }finally{Directory.Delete(local);}
+            picker.Folder(_=>throw new System.ComponentModel.Win32Exception(2));
+            Check(picker.Status.Text.Contains("Win + R")&&picker.Status.Text.Contains(Desktop.ExplorerPath(lib.UserFiles)),"launcher failure");
             picker.Folder(_=>throw new UnauthorizedAccessException());
             Check(picker.Status.Text.Contains("权限"),"permission denied");
             picker.Open(false);

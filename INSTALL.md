@@ -82,7 +82,7 @@ Set-Location -LiteralPath ./chat-stickers
 | 点击后只复制了表情 | 检查「… → 自动粘贴到 Codex」。若无法定位输入框，在草稿里按 `Ctrl + V`。 |
 | QQ 账号列表为空 | 先登录 Windows 桌面 QQ，等几秒或点刷新。自定义数据目录可点「选目录」，选择对应的 `Tencent Files` 文件夹。 |
 | 无法打标签 | 确认使用 ChatGPT 账号登录。程序当前查找 `%LOCALAPPDATA%\Programs\OpenAI\Codex\bin\codex.exe`。安装位置或命令行参数不兼容时，可关闭「让 Codex 主动发表情包」，继续手动选图。 |
-| 打不开图库文件夹 | 按 `Win + R`，输入 `%LOCALAPPDATA%\ChatStickers\library` 后回车。若路径被同名文件占用，请先备份并移走这个文件，再打开表情库。 |
+| 打不开图库文件夹 | 请更新到 v1.1.1，再点「… → 打开图库文件夹」。从 Codex 启动时，Windows 可能会重定向图库路径。若提示同名文件占用，请先备份并移走冲突文件。 |
 
 ## 更新与卸载
 
