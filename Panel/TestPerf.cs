@@ -55,7 +55,7 @@ internal static partial class Test {
                     seed.Store.Put("u-"+key,new Caption(card.Title,"拿这张表情回应朋友的"+card.Title,
                         new[]{i%2==0?"开心":"调侃","轻松"},new[]{"和朋友斗图","聊天接梗"},card.Tags.Split(' ')));
                 }
-                var lib=new Library(assets,home){Automatic=false};
+                var lib=new Library(assets,home){AllowReplies=false};
                 var picker=new Picker(lib,new Recognition(lib,(_,_)=>throw new Exception("offline"))){
                     Bench=true,ShowActivated=false,ShowInTaskbar=false,WindowStartupLocation=WindowStartupLocation.Manual,
                     Topmost=false,Left=-25000,Top=-25000};

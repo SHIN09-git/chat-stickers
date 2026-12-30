@@ -28,12 +28,12 @@ internal sealed class Recognition {
     public Recognition(Library l, Func<Card[],CancellationToken,Task<Dictionary<string,Caption>>>? func=null){
         library=l;describe=func??Vision.Describe;
         queueFile=Path.Combine(l.Home,"queue.json");
-        if(!File.Exists(queueFile))return;
+        if(!library.AllowReplies || !File.Exists(queueFile))return;
         try{
             var saved=JsonSerializer.Deserialize<string[]>(File.ReadAllText(queueFile))??Array.Empty<string>();
             pending.UnionWith(saved);Prune();
         }catch(Exception e)when(e is IOException or JsonException or UnauthorizedAccessException){
-            Error="无法读取队列，请补识别";
+            Error="无法读取队列，请补打标签";
         }
     }
     IEnumerable<Card> Missing()=>library.All.Where(c=>c.Group=="我的"&&c.Info==null);
@@ -45,6 +45,14 @@ internal sealed class Recognition {
         }
     }
     public void Stop(){worker?.Cancel();}
+    public void Disable(){
+        Stop();
+        Error="";
+        Done=Failed=0;
+        liveBatch?.Clear();
+        pending.Clear();
+        if(File.Exists(queueFile))Save();
+    }
     // A result for a removed card must not recreate tags, even after a quick re-import.
     internal bool Forget(HashSet<string> ids){
         liveBatch?.ExceptWith(ids);
@@ -52,15 +60,15 @@ internal sealed class Recognition {
         if(pending.Count==0)Error="";
         return Save();
     }
-    public void Fill()=>Enqueue(Missing().Select(x=>x.Id),true);
-    public void Enqueue(IEnumerable<string> keys,bool manual=false){
-        if(!manual&&!library.Automatic)return;
+    public void Fill()=>Enqueue(Missing().Select(x=>x.Id));
+    public void Enqueue(IEnumerable<string> keys){
+        if(!library.AllowReplies)return;
         pending.UnionWith(keys);
         Prune();
-        if(Save())Start(manual);
+        if(Save())Start();
     }
-    public void Start(bool manual=false){
-        if(Active || pending.Count==0 || (!manual&&!library.Automatic))return;
+    public void Start(){
+        if(!library.AllowReplies || Active || pending.Count==0)return;
         Done=Failed=0;Error="";
         worker=new CancellationTokenSource();
         Completion=Pump(worker);
@@ -69,13 +77,14 @@ internal sealed class Recognition {
         var token=state.Token;
         try {
             Updated?.Invoke();
-            while(pending.Count>0){
+            while(library.AllowReplies && pending.Count>0){
                 token.ThrowIfCancellationRequested();
                 var batch=Missing().Where(c=>pending.Contains(c.Id)).Take(BatchSize).ToArray();
                 if(batch.Length==0){Prune();Save();break;}
                 liveBatch=batch.Select(c=>c.Id).ToHashSet();
                 var result=await Task.Run(()=>describe(batch,token),token);
                 token.ThrowIfCancellationRequested();
+                if(!library.AllowReplies)return;
                 foreach(var card in batch){
                     if(!liveBatch.Contains(card.Id))continue;
                     if(result.TryGetValue(card.Id,out var info)){

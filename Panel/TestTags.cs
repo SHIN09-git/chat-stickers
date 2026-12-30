@@ -53,7 +53,7 @@ internal static partial class Test {
     static async Task ExerciseQueue(string assets,string dir,Action<string> log){
         ExercisePacking();
         var lib=new Library(assets,dir);
-        lib.Automatic=false;
+        lib.AllowReplies=false;
         lib.Save();
         var fixtures=lib.Builtins.Take(23).Select(x=>x.FileName).ToArray();
         lib.Import(fixtures);
@@ -75,7 +75,7 @@ internal static partial class Test {
         var q=new Recognition(lib,Mock);
         q.Enqueue(ids);
         Check(calls==0&&q.Remaining==0,"disable switch");
-        lib.Automatic=true;lib.Save();
+        lib.AllowReplies=true;lib.Save();
         q.Enqueue(ids);await q.Completion;
         Check(q.Remaining==total&&q.Error=="网络连接中断","failure saved");
         var reopened=new Library(assets,dir);
@@ -126,7 +126,7 @@ internal static partial class Test {
         int result=1;
         app.Dispatcher.InvokeAsync(async ()=>{
             try{
-                var lib=new Library(assets,home);
+                var lib=new Library(assets,home){AllowReplies=true};lib.Save();
                 var testSet=new[]{"tired","melon","hug","side","fire","shield"};
                 var names=testSet.Select((id,i)=>{
                     var path=Path.Combine(home,"batch-"+(i+1)+".png");

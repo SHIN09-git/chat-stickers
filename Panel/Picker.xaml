@@ -80,8 +80,8 @@
     </StackPanel>
     <StackPanel x:Name="Actions" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right">
      <CheckBox x:Name="AutoTags" VerticalAlignment="Center" VerticalContentAlignment="Center" Margin="0,0,16,0" Click="ChangeTagging"
-               FontSize="13" Foreground="#53565C" Cursor="Hand" Content="Codex 自动识别"
-               ToolTip="使用当前 Codex 订阅识别缩略图，动图最多取 6 帧。"/>
+               FontSize="13" Foreground="#53565C" Cursor="Hand" Content="让 Codex 主动发表情包"
+               ToolTip="开启后，Codex 会识别表情并在聊天时挑图回复。识别会消耗 Token。"/>
      <Button x:Name="ImportButton" Click="ImportMenu" Height="33" Padding="12,4" Background="#EFF1F4">
       <StackPanel Orientation="Horizontal">
        <Path Data="M0,6 H12 M6,0 V12" Stroke="#292B30" StrokeThickness="1.8" VerticalAlignment="Center"/>
@@ -242,12 +242,27 @@
      </Style>
     </Border.Style>
     <DockPanel VerticalAlignment="Center">
-     <Button x:Name="Retry" DockPanel.Dock="Right" Click="FillTags" Visibility="Collapsed" Margin="0,0,8,0" Background="#EFF1F4" FontSize="12" Padding="8,3" Content="补识别" ToolTip="发送缩略图给 Codex 识别"/>
+     <Button x:Name="Retry" DockPanel.Dock="Right" Click="FillTags" Visibility="Collapsed" Margin="0,0,8,0" Background="#EFF1F4" FontSize="12" Padding="8,3" Content="补打标签" ToolTip="发送未识别表情的缩略图给 Codex，会消耗 Token"/>
      <Ellipse x:Name="Dot" Width="7" Height="7" Fill="#707680" Margin="0,0,8,0"/>
      <TextBlock Name="Status" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" VerticalAlignment="Center" FontSize="13" Foreground="#626872" TextTrimming="CharacterEllipsis"/>
     </DockPanel>
    </Border>
   </Grid>
+ </Border>
+ <Border x:Name="ConsentLayer" Visibility="Collapsed" CornerRadius="9" Background="#510F1420" KeyboardNavigation.TabNavigation="Cycle">
+  <Border Width="370" CornerRadius="15" Background="White" VerticalAlignment="Center" Padding="23,21,23,19">
+   <Border.Effect><DropShadowEffect Color="#1D232D" Direction="270" ShadowDepth="4" BlurRadius="22" Opacity=".2"/></Border.Effect>
+   <StackPanel>
+    <TextBlock Text="让 Codex 主动发表情包？" FontSize="17" FontWeight="DemiBold"/>
+    <TextBlock Text="聊天时，Codex 可以从你的图库挑选表情回复你。" Foreground="#535963" FontSize="13" Margin="0,10,0,6" TextWrapping="Wrap" LineHeight="21"/>
+    <TextBlock x:Name="ConsentNote" Foreground="#535963" FontSize="13" TextWrapping="Wrap" LineHeight="21"/>
+    <TextBlock Text="识别会消耗 Codex 额度（Token）。" FontSize="13" FontWeight="DemiBold" Margin="0,8,0,20"/>
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+     <Button x:Name="CancelConsent" Content="取消" Click="CancelReplyClick" Padding="17,5" Height="33" Margin="0,0,8,0" Background="#EFF1F4"/>
+     <Button x:Name="ConfirmConsent" Content="确认开启" Click="EnableReplyClick" Padding="17,5" Height="33" Background="#292B30" Foreground="White"/>
+    </StackPanel>
+   </StackPanel>
+  </Border>
  </Border>
  <Border x:Name="ConfirmLayer" Visibility="Collapsed" CornerRadius="9" Background="#510F1420" KeyboardNavigation.TabNavigation="Cycle">
   <Border Width="344" CornerRadius="15" Background="White" VerticalAlignment="Center" Padding="23,21,23,19">

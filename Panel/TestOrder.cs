@@ -20,7 +20,7 @@ internal static partial class Test {
         app.Dispatcher.InvokeAsync(async ()=>{
             try{
                 var home=Directory.CreateDirectory(Path.Combine(output,Guid.NewGuid().ToString("N"))).FullName;
-                var lib=new Library(assets,home){Automatic=false};
+                var lib=new Library(assets,home){AllowReplies=false};
                 string Asset(string id)=>lib.Builtins.Single(c=>c.Id==id).FileName;
                 var chosen=new[]{"ready","hop","shield","hug","fix","heart","kiss"};
                 lib.Import(chosen.Select(Asset).ToArray());

@@ -19,7 +19,7 @@ internal static partial class Test {
         app.Dispatcher.InvokeAsync(async ()=>{
             try{
                 var testDir=Directory.CreateDirectory(Path.Combine(output,"launcher-fixture")).FullName;
-                var lib=new Library(assets,testDir){Automatic=true};
+                var lib=new Library(assets,testDir){AllowReplies=true};
                 var picker=new Picker(lib,new Recognition(lib,(_,_)=>throw new InvalidOperationException("unexpected recognition")));
                 var smile=picker.Launcher;
                 smile.ResetAnchor();

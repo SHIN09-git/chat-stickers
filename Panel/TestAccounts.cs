@@ -56,7 +56,7 @@ internal static partial class Test {
         combo.SetImage(Library.Read(lib.Builtins[0].FileName,60));
         Check(StickerInput.Transfer(combo,out _).Single().Read().Bytes.SequenceEqual(raw),"invalid cache + virtual GIF");
         var clip=Desktop.GetClipboardSequenceNumber();
-        var clean=new Library(lib.Assets,Path.Combine(lib.Home,"verified")){Automatic=false};
+        var clean=new Library(lib.Assets,Path.Combine(lib.Home,"verified")){AllowReplies=false};
         var w=new ImportWindow(ImportFrom.QQ,clean){Owner=picker,TestFolders=new(){qq[1] with{Folder=folder}}};
         w.Show();await w.Start();
         await w.Receive(combo);

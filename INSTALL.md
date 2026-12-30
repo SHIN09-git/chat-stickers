@@ -8,7 +8,7 @@
 
 | 组件 | 用途和检查方法 |
 | --- | --- |
-| Windows x64 与 Codex 桌面端 | 打开 Codex。自动识别还需要本机 Codex 命令行组件和已登录的 ChatGPT 账号。 |
+| Windows x64 与 Codex 桌面端 | 打开 Codex。开启「让 Codex 主动发表情包」后，识别表情还需要本机 Codex 命令行组件和已登录的 ChatGPT 账号。 |
 | [PowerShell 7](https://learn.microsoft.com/zh-cn/powershell/scripting/install/install-powershell-on-windows) | 在终端中运行 `$PSVersionTable.PSVersion`，查看主版本号。 |
 | 仅源码安装需要 [.NET 10 SDK（Windows x64）](https://dotnet.microsoft.com/zh-cn/download/dotnet/10.0) | 运行 `dotnet --list-sdks` 确认有 10.0.x SDK，运行 `dotnet --list-runtimes` 确认有 `Microsoft.WindowsDesktop.App 10.0.x`。单独的运行时不能编译源码。 |
 | [Python 3](https://www.python.org/downloads/windows/) | 运行 `python --version`。安装测试和选图脚本使用 Python 标准库，已用 Python 3.12 验证。 |
@@ -20,7 +20,7 @@
 
 ### Windows 安装包
 
-1. 打开 [最新 Release](https://github.com/SHIN09-git/chat-stickers/releases/latest)，下载 `ChatStickers-v1.0.0-win-x64.zip`。可用 `Get-FileHash .\ChatStickers-v1.0.0-win-x64.zip` 核对同一页面的 `SHA256SUMS.txt`。
+1. 打开 [最新 Release](https://github.com/SHIN09-git/chat-stickers/releases/latest)，下载 `ChatStickers-v1.1.0-win-x64.zip`。可用 `Get-FileHash .\ChatStickers-v1.1.0-win-x64.zip` 核对同一页面的 `SHA256SUMS.txt`。
 2. 将 ZIP 完整解压到新目录。在能看到 `install.ps1`、`bin` 和 `skill` 的目录打开 PowerShell 7。
 3. 确认来源并检查脚本后运行 `./install.ps1`。首次安装没有预设表情，启动后请按[验证](#验证)中的步骤导入。
 
@@ -63,9 +63,9 @@ Set-Location -LiteralPath ./chat-stickers
 ## 验证
 
 1. 看到「表情库已启动」后，点击系统托盘中的表情库图标。如果没有看到图标，请展开托盘的隐藏图标区。
-2. 如果只需要本地导入，先取消勾选「Codex 自动识别」。点「导入 → 选择图片」，添加你自己的图片。按文件名搜索，检查导入结果。导入动图后可以悬停预览。
+2. 默认只在本机导入。点「导入 → 从 QQ 导入」或「导入 → 选择文件夹」，添加自己的图片。按文件名搜索，检查导入结果。导入动图后可以悬停预览。
 3. 切回 Codex，点击笑脸选一张刚导入的表情。检查草稿即可，不需要发出消息。
-4. 想让 Codex 主动回图时，可以说「用表情库挑张图给我加油」。若没有识别到 Skill，重启 Codex 后再开一个对话。
+4. 想让 Codex 主动回图时，勾选「让 Codex 主动发表情包」。确认要将未标注表情和今后新导入表情的缩略图发给 Codex 并消耗 Token 后，点「确认开启」。等表情有了标签，再说「用表情库挑张图给我加油」。若没有识别到 Skill，重启 Codex 后再开一个对话。
 
 首次导入个人收藏前，请阅读[数据与隐私](README.md#数据与隐私)。
 
@@ -81,10 +81,12 @@ Set-Location -LiteralPath ./chat-stickers
 | 托盘能打开，输入框旁没有笑脸 | 把 Codex 切到前台，检查「… → 在 Codex 显示表情按钮」，再试「恢复默认位置」。仍然看不到时可从托盘选图。 |
 | 点击后只复制了表情 | 检查「… → 自动粘贴到 Codex」。若无法定位输入框，在草稿里按 `Ctrl + V`。 |
 | QQ 账号列表为空 | 先登录 Windows 桌面 QQ，等几秒或点刷新。自定义数据目录可点「选目录」，选择对应的 `Tencent Files` 文件夹。 |
-| 自动识别不可用 | 确认使用 ChatGPT 账号登录。程序当前查找 `%LOCALAPPDATA%\Programs\OpenAI\Codex\bin\codex.exe`。安装位置或命令行参数不兼容时，可先关闭自动识别，仍可手动选图。 |
+| 无法打标签 | 确认使用 ChatGPT 账号登录。程序当前查找 `%LOCALAPPDATA%\Programs\OpenAI\Codex\bin\codex.exe`。安装位置或命令行参数不兼容时，可关闭「让 Codex 主动发表情包」，继续手动选图。 |
 
 ## 更新与卸载
 
 **更新**　右键系统托盘中的「表情库」并选择「退出」。使用 ZIP 时，将新版解压到一个新目录。使用 Git 时，在原仓库目录运行 `git pull --ff-only`。从对应源码目录再次运行 `./install.ps1`。更新前建议备份个人数据目录。
+
+从 v1.0.0 升级到 v1.1.0 后，主动回图和识别默认关闭。已有图片、标签和排序保留。若要继续使用，请按[验证](#验证)中的第 4 步开启。
 
 **卸载**　先退出托盘程序，再移除桌面上指向此程序的快捷方式和上表中的 `skills\chat-stickers` 安装目录。重启 Codex 以刷新 Skill 列表。保留个人数据目录即可留存收藏和标签。只在确定不再需要这些数据时，另外删除 `%LOCALAPPDATA%\ChatStickers`。

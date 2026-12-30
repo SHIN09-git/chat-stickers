@@ -32,12 +32,8 @@ internal partial class ImportWindow:Window {
         source=kind;
         marquee=new Marquee(SelectionSurface,GridView,SelectionBox,()=>!loading,()=>animation?.Cancel());
         existing=library.All.Select(x=>x.Id).ToArray();
-        Recognize.IsChecked=library.Automatic;
-        Recognize.IsEnabled=library.Automatic;
-        if(!library.Automatic){
-            Recognize.ToolTip="可在表情库首页开启 Codex 自动识别";
-            ToolTipService.SetShowOnDisabled(Recognize,true);
-        }
+        Recognize.IsChecked=library.AllowReplies;
+        Recognize.Visibility=library.AllowReplies?Visibility.Visible:Visibility.Collapsed;
         Heading.Text=Client?"从 QQ 导入":"导入表情";
         if(Client){Browse.Content="选目录";Browse.ToolTip="定位 QQ 数据目录，仅显示已登录账号";}
         SourceInitialized+=(_,_)=>Desktop.RoundCorners(new WindowInteropHelper(this).Handle);

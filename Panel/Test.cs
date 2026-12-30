@@ -75,9 +75,7 @@ internal static partial class Test {
                 Check(w.Cards.Items.Count==0 && w.Empty.IsVisible && w.EmptyNote.Text.Contains("导入"),"empty library");
                 Check(w.Categories.Children.Count==2 && !w.SortButton.IsVisible,"only usable tabs");
                 Check(!w.recognition.Active && w.recognition.Remaining==0,"unexpected initial work");
-                w.AutoTags.IsChecked=false;
-                w.AutoTags.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
-                Check(!lib.Automatic,"local-only setting");
+                Check(!lib.AllowReplies && w.AutoTags.IsChecked==false,"local only by default");
                 var input=Path.Combine(assets,"sticker.png");
                 await w.ImportInputs(new[]{StickerInput.File(input),StickerInput.File(input)},false);
                 await Task.Delay(120);
@@ -90,6 +88,7 @@ internal static partial class Test {
                 var fresh=new Library(assets,home);
                 Check(fresh.Filter("最近","").Single().Id==item.Id && fresh.Builtins.Count==0,"persist import");
                 w.Hide();Log("PASS: empty start, first import, duplicate, search, persistence, recent");
+                await ExerciseConsent(assets,outDir,Log);
                 exit=0;return;
             }
             Check(w.Cards.Items.Count==26,"wrong number of cards");

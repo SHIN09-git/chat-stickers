@@ -1,6 +1,7 @@
 import os
 from pathlib import Path
 import sys
+import subprocess
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
@@ -12,6 +13,43 @@ import pick
 
 
 class TestPicker(unittest.TestCase):
+    def test_cli_consent(self):
+        with TemporaryDirectory() as raw:
+            home = Path(raw) / "ChatStickers"
+            (home / "library").mkdir(parents=True)
+            (home / "tags").mkdir()
+            prefs = home / "picker.json"
+            key = "u-0123456789abcdef"
+            (home / "library" / "tagged--0123456789abcdef.png").touch()
+            (home / "library" / "skipped--fedcba9876543210.png").touch()
+            tag = dict(text="加油", meaning="鼓励", emotions=["开心"], scenes=["鼓励朋友"], tags=["加油"])
+            (home / "tags" / (key + ".json")).write_text(json.dumps(tag), encoding="utf-8")
+
+            def run(*args):
+                result = subprocess.run([sys.executable, "-B", pick.__file__, *args], check=True,
+                                        env=dict(os.environ, LOCALAPPDATA=raw), capture_output=True)
+                return result.stdout.decode("utf-8").strip()
+
+            self.assertEqual(run("--status"), "off")
+            self.assertEqual(run("--list"), "")
+            for state in ("{", "null", '{"Items":[],"AllowReplies":1}', '{"Items":[],"AllowReplies":"true"}',
+                          '{"AllowReplies":true}', '{"Items":[],"Automatic":true}'):
+                prefs.write_text(state, encoding="utf-8")
+                self.assertEqual(run(key), "")
+            for args in ((), ("--preview", key), ("--suggest", "加油", "--brief"), ("--find", "加油")):
+                self.assertEqual(run(*args), "")
+            self.assertFalse((home / "reactions.json").exists())
+            prefs.write_text('{"Items":[],"Paste":true,"AllowReplies":true}', encoding="utf-8")
+            self.assertEqual(run("--status"), "on")
+            self.assertIn(key, run("--suggest", "加油", "--brief"))
+            self.assertNotIn("skipped", run("--list"))
+            self.assertIn("tagged--", run(key))
+            history = (home / "reactions.json").read_bytes()
+            prefs.write_text('{"Items":[],"AllowReplies":false}', encoding="utf-8")
+            self.assertEqual(run(key), "")
+            self.assertEqual(run("--list"), "")
+            self.assertEqual(history, (home / "reactions.json").read_bytes())
+
     def test_catalog(self):
         with TemporaryDirectory() as raw:
             home = Path(raw)

@@ -13,6 +13,18 @@ PACK = Path(__file__).resolve().parents[1] / "assets"
 HOME = Path(os.environ["LOCALAPPDATA"]) / "ChatStickers"
 
 
+def replies_enabled(home):
+    # Old installations saved Automatic=True even without explicit consent.
+    try:
+        prefs = json.loads((home / "picker.json").read_text(encoding="utf-8-sig"))
+        return (isinstance(prefs, dict) and prefs.get("AllowReplies") is True
+                and isinstance(prefs.get("Items"), list)
+                and all(isinstance(key, str) for key in prefs["Items"])
+                and isinstance(prefs.get("Paste", False), bool))
+    except (OSError, ValueError):
+        return False
+
+
 def load_tags(home, key):
     path = home / "tags" / (key + ".json")
     if not path.is_file() or path.is_symlink():
@@ -32,7 +44,7 @@ def load_tags(home, key):
         return {}
 
 
-def catalog(home=HOME, details=None, wanted=None):
+def catalog(home=HOME, details=None, wanted=None, *, tagged_only=False):
     result = {}
     hidden = set()
     try:
@@ -68,6 +80,8 @@ def catalog(home=HOME, details=None, wanted=None):
                 continue
             path = Path(entry.path)
             fields = load_tags(home, key)
+            if tagged_only and not fields:
+                continue
             words = "我的 " + path.suffix[1:]
             if path.suffix.lower() in (".gif", ".webp") and (home / "media" / (key+".anim.png")).is_file():
                 words += " 动图 动画"
@@ -183,10 +197,17 @@ def main():
     parser.add_argument("--suggest", metavar="关键词", help="按语境检索候选图，空格分隔近义词，不改历史")
     parser.add_argument("--preview", action="store_true", help="试选，不改历史")
     parser.add_argument("--brief", action="store_true", help="只返回前三个候选的编号和短提示")
+    parser.add_argument("--status", action="store_true", help="只检查是否允许主动回图")
     args = parser.parse_args()
+    enabled = replies_enabled(HOME)
+    if args.status:
+        print("on" if enabled else "off")
+        return
+    if not enabled:
+        return
     details = {}
     browsing = args.list or args.find is not None or args.suggest is not None or not args.ids
-    entries = catalog(HOME, details, None if browsing else set(args.ids))
+    entries = catalog(HOME, details, None if browsing else set(args.ids), tagged_only=True)
     if browsing:
         suggested = args.suggest is not None
         rows = search(entries, details, args.suggest if suggested else (args.find or ""),

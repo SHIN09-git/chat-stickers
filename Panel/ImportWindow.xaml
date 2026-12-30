@@ -117,8 +117,8 @@
     <Grid>
      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
       <CheckBox x:Name="All" Content="全选" VerticalContentAlignment="Center" Click="SelectAll" Cursor="Hand"/>
-      <CheckBox x:Name="Recognize" Content="用 Codex 识别缩略图" Margin="20,0,0,0" FontSize="13" Foreground="#565B64"
-                VerticalContentAlignment="Center" Cursor="Hand" ToolTip="仅将本批选中的缩略图发送给 Codex，使用当前订阅。"/>
+      <CheckBox x:Name="Recognize" Content="为这批表情打标签" Margin="20,0,0,0" FontSize="13" Foreground="#565B64"
+                VerticalContentAlignment="Center" Cursor="Hand" ToolTip="将选中表情的缩略图发给 Codex 识别，会消耗 Token。取消勾选则本次仅导入。"/>
      </StackPanel>
      <Button x:Name="Confirm" FontWeight="DemiBold" Click="Accept" HorizontalAlignment="Right" VerticalAlignment="Center" Background="#26292E" Foreground="White" Padding="16,8" MinWidth="108"/>
     </Grid>

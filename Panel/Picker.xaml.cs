@@ -40,8 +40,8 @@ public partial class Picker:Window {
                 Cards.ItemContainerGenerator.ContainerFromItem(preview) is not ListBoxItem {IsMouseOver:true})
                 StopPreview();
         }));
-        IsVisibleChanged+=(_,_)=>{if(!IsVisible){StopPreview();EndArrangement();EndManagement();}};
-        AutoTags.IsChecked=library.Automatic;
+        IsVisibleChanged+=(_,_)=>{if(!IsVisible){CloseConsent();StopPreview();EndArrangement();EndManagement();}};
+        AutoTags.IsChecked=library.AllowReplies;
         recognition=queue??new Recognition(library);
         recognition.Updated+=TagProgress;
 #if DEBUG
@@ -90,7 +90,7 @@ public partial class Picker:Window {
     internal bool Bench;
 #endif
     internal void Open(bool fromButton, Rect? anchor=null){
-        if(busy||inDialog||Arranging||Managing)return;
+        if(busy||inDialog||Arranging||Managing||AskingConsent)return;
         previous=Desktop.GetForegroundWindow();
         importSummary="";
         pastable=fromButton && Desktop.IsCodex(previous);
@@ -122,16 +122,19 @@ public partial class Picker:Window {
     void ClosePanel(object sender,RoutedEventArgs e)=>Dismiss();
     void ClearSearch(object sender,RoutedEventArgs e){Search.Clear();Search.Focus();}
     void SelectTab(string tab)=>Categories.Children.OfType<RadioButton>().First(x=>(string)x.Content==tab).IsChecked=true;
+    int MissingLabels=>library.All.Count(c=>c.Group=="我的"&&c.Info==null);
     void Hint(){
-        int missing=library.All.Count(c=>c.Group=="我的"&&c.Info==null);
+        int missing=library.AllowReplies?MissingLabels:0;
+        AutoTags.IsEnabled=library.AllowReplies||(!recognition.Active&&!importing);
         var active=recognition.Active;
         var error=recognition.Error;
         bool personal=category=="我的" || (library.Builtins.Count==0 && category=="全部");
         bool retry=missing>0 && !active && !importing && (personal||error.Length>0);
         Retry.Visibility=retry?Visibility.Visible:Visibility.Collapsed;
-        Retry.Content=!library.Automatic?"用 Codex 补识别":error.Length>0?"重试":"补识别";
+        Retry.Content=error.Length>0?"重试":"补打标签";
         Dot.Fill=new SolidColorBrush(Color.FromRgb(108,114,126));
         if(importing){Status.Text="导入中…";return;}
+        if(!library.AllowReplies){Status.Text=importSummary;return;}
         if(active){
             int finished=recognition.Done+recognition.Failed;
             Status.Text=$"Codex 识别中   {finished} / {finished+recognition.Remaining}";
@@ -148,17 +151,52 @@ public partial class Picker:Window {
         if(!Managing && recognition.Changed && Search.Text.Trim().Length>0){
             Refresh();
         }
-        if(!recognition.Active && recognition.Done>0){
+        if(library.AllowReplies && !recognition.Active && recognition.Done>0){
             importSummary=$"已识别 {recognition.Done} 张";
         }
         Hint();
     }
     void FillTags(object sender,RoutedEventArgs e){recognition.Fill();Hint();}
+    bool AskingConsent=>ConsentLayer.Visibility==Visibility.Visible;
     void ChangeTagging(object sender,RoutedEventArgs e){
-        library.Automatic=AutoTags.IsChecked==true;
-        SavePrefs();
-        if(library.Automatic)recognition.Start();else recognition.Stop();
+        AutoTags.IsChecked=library.AllowReplies;
+        if(library.AllowReplies){SetReplies(false);return;}
+        if(importing||recognition.Active||AskingConsent)return;
+        StopPreview();
+        int missing=MissingLabels;
+        ConsentNote.Text=missing>0
+            ?$"图库中有 {missing} 张表情还没有标签。\nCodex 会收到这些表情和新导入表情的缩略图，自动识别内容并打标签。"
+            :"已有标签会直接使用。Codex 会收到新导入表情的缩略图，自动识别内容并打标签。";
+        PanelBody.IsEnabled=false;
+        ConsentLayer.Visibility=Visibility.Visible;
+        CancelConsent.Focus();
+    }
+    void CloseConsent(){
+        if(!AskingConsent)return;
+        ConsentLayer.Visibility=Visibility.Collapsed;
+        PanelBody.IsEnabled=true;
+        if(IsVisible)AutoTags.Focus();
+    }
+    void CancelReplyClick(object sender,RoutedEventArgs e)=>CloseConsent();
+    void EnableReplyClick(object sender,RoutedEventArgs e){
+        if(!AskingConsent)return;
+        CloseConsent();
+        SetReplies(true);
+    }
+    void SetReplies(bool enabled){
+        library.AllowReplies=enabled;
         importSummary="";
+        if(!enabled)recognition.Disable();
+        try{library.Save();}
+        catch(Exception e)when(e is IOException or UnauthorizedAccessException){
+            // Keep the switch in sync with the setting read by the chat picker.
+            library.AllowReplies=!enabled;
+            AutoTags.IsChecked=library.AllowReplies;
+            importSummary=enabled?"设置保存失败，未开启":"关闭失败，请检查图库写入权限后重试";
+            Hint();return;
+        }
+        AutoTags.IsChecked=enabled;
+        if(enabled)recognition.Fill();
         Hint();
     }
     void More(object sender,RoutedEventArgs e){
@@ -206,6 +244,10 @@ public partial class Picker:Window {
         if(Child<ScrollViewer>(Cards) is {VerticalOffset:>0} viewer)viewer.ScrollToTop();
     }
     void KeyPress(object sender,KeyEventArgs e){
+        if(AskingConsent){
+            if(e.Key==Key.Escape){CloseConsent();e.Handled=true;}
+            return;
+        }
         if(Managing){ManagementKey(e);return;}
         if(Arranging){
             if(e.Key==Key.Escape){EndArrangement();e.Handled=true;}
@@ -302,7 +344,7 @@ public partial class Picker:Window {
         finally{busy=false;}
     }
     void TrayImport(ImportFrom source){
-        if(inDialog||importing||busy||Arranging||Managing)return;
+        if(inDialog||importing||busy||Arranging||Managing||AskingConsent)return;
         Open(false);
         ChooseSource(source);
     }
@@ -334,7 +376,7 @@ public partial class Picker:Window {
         await ImportInputs(window.Confirmed,window.Auto,window.ConfirmedAccount);
     }
     void ImportFiles(object sender,RoutedEventArgs e){
-        var dia=new Microsoft.Win32.OpenFileDialog{Title=library.Automatic?"导入并用 Codex 识别缩略图":"导入表情",Filter="图片|*.png;*.jpg;*.jpeg;*.gif;*.webp",Multiselect=true};
+        var dia=new Microsoft.Win32.OpenFileDialog{Title=library.AllowReplies?"导入并用 Codex 识别缩略图":"导入表情",Filter="图片|*.png;*.jpg;*.jpeg;*.gif;*.webp",Multiselect=true};
         inDialog=true;
         try{if(dia.ShowDialog(this)==true)Import(dia.FileNames);}
         finally{inDialog=false;}
@@ -344,9 +386,9 @@ public partial class Picker:Window {
         e.Handled=true;
     }
     internal async void Import(string[] paths)=>await ImportAsync(paths);
-    internal Task ImportAsync(string[] paths)=>ImportInputs(paths.Select(StickerInput.File).ToArray(),library.Automatic);
+    internal Task ImportAsync(string[] paths)=>ImportInputs(paths.Select(StickerInput.File).ToArray(),library.AllowReplies);
     internal async Task ImportInputs(StickerInput[] inputs,bool automatic,StickerAccount? account=null){
-        if(Managing)return;
+        if(Managing||AskingConsent)return;
         if(importing){Status.Text="导入中…";return;}
         importing=true;SortButton.IsEnabled=false;ImportButton.IsEnabled=false;
         var existing=library.All.Select(c=>c.Id).ToArray();
@@ -358,7 +400,7 @@ public partial class Picker:Window {
             importSummary=$"已导入 {result.ids.Count} 张"+(result.duplicates>0?$"  ·  重复 {result.duplicates} 张":"")+
                (result.denied>0?$"  ·  {result.denied} 张未确认账号登录":"")+
                (result.skipped>result.denied?$"  ·  跳过 {result.skipped-result.denied} 个无效文件":"");
-            if(!quitting && automatic && library.Automatic && result.ids.Count>0)
+            if(!quitting && automatic && library.AllowReplies && result.ids.Count>0)
                 recognition.Enqueue(result.ids);
         }catch(Exception){importSummary="导入中断，请检查图库文件夹";}
         finally{importing=false;SortButton.IsEnabled=true;ImportButton.IsEnabled=true;Hint();}

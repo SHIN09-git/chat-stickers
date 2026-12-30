@@ -25,9 +25,11 @@ public partial class Picker {
         menu.Option("管理表情","M2 2 H7 V7 H2 Z M11 2 H16 V7 H11 Z M2 11 H7 V16 H2 Z M10.5 13.5 L12.5 15.5 L16.5 10.5",
             (_,_)=>BeginManagement()).IsEnabled=!importing;
         menu.Option("打开图库文件夹","M1.5 6 V4 Q1.5 3 3 3 H7 L9 5 H15 Q16.5 5 16.5 6.5 V14 Q16.5 15.5 15 15.5 H3 Q1.5 15.5 1.5 14 Z M2 8 H16",(_,_)=>Folder());
-        int missing=library.All.Count(c=>c.Group=="我的"&&c.Info==null);
-        menu.Option($"用 Codex 补识别（{missing}）","M2 6 V2 H6 M12 2 H16 V6 M16 12 V16 H12 M6 16 H2 V12 M5 9 H13",FillTags)
-            .IsEnabled=missing>0&&!recognition.Active&&!importing;
+        if(library.AllowReplies){
+            int missing=MissingLabels;
+            menu.Option($"补打标签（{missing}）","M2 6 V2 H6 M12 2 H16 V6 M16 12 V16 H12 M6 16 H2 V12 M5 9 H13",FillTags)
+                .IsEnabled=missing>0&&!recognition.Active&&!importing;
+        }
         menu.Items.Add(new Separator());
         Switch("自动粘贴到 Codex","M6 3 H4 Q2 3 2 5 V14 Q2 16 4 16 H13 Q15 16 15 14 V5 Q15 3 13 3 H11 M6 1.5 H11 V5 H6 Z M6 9 H11 M6 12 H10",
             library.Paste,value=>{library.Paste=value;SavePrefs();});

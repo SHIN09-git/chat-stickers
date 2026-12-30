@@ -16,7 +16,7 @@ internal static partial class Test {
         int result=1;
         app.Dispatcher.InvokeAsync(async ()=>{
             try {
-                var lib=new Library(assets,home){Automatic=!offline};
+                var lib=new Library(assets,home){AllowReplies=!offline};
                 var gif=Path.Combine(assets,"pack","hop.gif");
                 var webp=Path.Combine(assets,"pack","kiss.webp");
                 var still=Path.Combine(assets,"static.webp");

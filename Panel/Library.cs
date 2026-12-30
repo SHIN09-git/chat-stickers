@@ -84,7 +84,8 @@ internal sealed partial class Library {
     public List<Card> All {get;private set;}=new();
     public List<string> Recent {get;}=new();
     public bool Paste=true;
-    public bool Automatic=true;
+    // The old Automatic setting was on by default. Only a new, explicit opt-in enables replies.
+    public bool AllowReplies;
     internal readonly TagStore Store;
     internal readonly string Home;
     public Library(string assets,string home){
@@ -97,8 +98,8 @@ internal sealed partial class Library {
         if(File.Exists(history)){
             try{
                 var settings=JsonSerializer.Deserialize<Prefs>(File.ReadAllText(history));
-                if(settings?.Items!=null){Recent.AddRange(settings.Items.Take(32));Paste=settings.Paste;Automatic=settings.Automatic??true;}
-            } catch(Exception e) when (e is IOException or JsonException) {}
+                if(settings?.Items!=null){Recent.AddRange(settings.Items.Take(32));Paste=settings.Paste;AllowReplies=settings.AllowReplies;}
+            } catch(Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) {}
         }
         var catalog=Path.Combine(Assets,"catalog.json");
         var items=File.Exists(catalog)?JsonSerializer.Deserialize<Item[]>(File.ReadAllText(catalog)):null;
@@ -161,10 +162,10 @@ internal sealed partial class Library {
         }
         if(related!=null)foreach(var c in related)yield return c;
     }
-    record Prefs(bool Paste,List<string> Items,bool? Automatic);
+    record Prefs(bool Paste,List<string> Items,bool AllowReplies=false);
     public void Save(string? id=null){
         if(id!=null){Recent.Remove(id);Recent.Insert(0,id);if(Recent.Count>32)Recent.RemoveAt(32);}
-        File.WriteAllText(history+".tmp",JsonSerializer.Serialize(new Prefs(Paste,Recent,Automatic)));
+        File.WriteAllText(history+".tmp",JsonSerializer.Serialize(new Prefs(Paste,Recent,AllowReplies)));
         File.Move(history+".tmp",history,true);
     }
     public static BitmapSource Read(string path,int width){

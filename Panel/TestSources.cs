@@ -84,7 +84,7 @@ internal static partial class Test {
         app.Dispatcher.InvokeAsync(async ()=>{
             try{
                 var dir=Directory.CreateDirectory(Path.Combine(output,"sources-"+Guid.NewGuid().ToString("N")[..8])).FullName;
-                var lib=new Library(assets,Path.Combine(dir,"test-library"));
+                var lib=new Library(assets,Path.Combine(dir,"test-library")){AllowReplies=true};
                 int calls=0;
                 Task<Dictionary<string,Caption>> Fake(Card[] input,CancellationToken token){
                     calls+=input.Length;

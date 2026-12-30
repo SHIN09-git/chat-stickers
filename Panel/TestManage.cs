@@ -21,7 +21,7 @@ internal static partial class Test {
         app.Dispatcher.InvokeAsync(async ()=>{
           try{
             var home=Directory.CreateDirectory(Path.Combine(output,Guid.NewGuid().ToString("N"))).FullName;
-            var lib=new Library(assets,home){Automatic=false};
+            var lib=new Library(assets,home){AllowReplies=false};
             var sandbox=Directory.CreateDirectory(Path.Combine(home,"recycled")).FullName;
             void FakeRecycle(string path){
                 if(Path.GetDirectoryName(path)!=lib.UserFiles)throw new InvalidOperationException();
@@ -34,7 +34,7 @@ internal static partial class Test {
             menu.ShowBelow();await Task.Delay(130);
             ShotMenu(picker,menu,Path.Combine(output,"more.png"));
             var entries=menu.Items.OfType<MenuItem>().ToArray();
-            Check(entries.Length==7&&entries.Count(i=>i.IsCheckable)==2,"menu options");
+            Check(entries.Length==6&&entries.Count(i=>i.IsCheckable)==2,"menu options");
             menu.IsOpen=false;
             entries[0].RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
             await Task.Delay(80);
@@ -163,7 +163,7 @@ internal static partial class Test {
 
     static async Task CheckPendingDelete(string assets,string dir){
         var home=Path.Combine(dir,"queue");
-        var lib=new Library(assets,home);
+        var lib=new Library(assets,home){AllowReplies=true};
         var original=lib.Builtins.Skip(3).Take(3).Select(c=>c.FileName).ToArray();
         lib.Import(original);
         var users=lib.Filter("我的","").ToArray();

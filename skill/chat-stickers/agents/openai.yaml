@@ -1,5 +1,5 @@
 interface:
   display_name: "表情库"
-  short_description: "聊天时按语气和场景从本地图库选取表情，支持动图和自动标签"
+  short_description: "默认本地导入和手动发图。开启后，Codex 可以按语气挑图回复。"
   icon_small: "./assets/sticker.png"
   icon_large: "./assets/sticker.png"
