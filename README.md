@@ -4,7 +4,7 @@
 
 ## 在 Codex 里安装
 
-Windows 和 Mac 共用同一个 [GitHub 插件市场](https://github.com/SHIN09-git/chat-stickers/blob/main/.agents/plugins/marketplace.json)。需要能运行 `codex plugin` 的 Codex、Git 和本机执行权限。Windows x64 还需要 Python 3。Mac 版处于测试阶段。
+Windows 和 Mac 共用同一个 [GitHub 插件市场](https://github.com/SHIN09-git/chat-stickers/blob/main/.agents/plugins/marketplace.json)。需要能运行 `codex plugin` 的 Codex、Git 和本机执行权限。Windows x64 还需要 Python 3.9 或以上版本。Mac 版处于测试阶段。
 
 可以把下面这句话发给本机 Codex，检查来源后再同意安装。
 
@@ -28,11 +28,13 @@ codex plugin add chat-stickers@shin09-stickers
 | **[下载 Windows 版（ZIP）](https://github.com/SHIN09-git/chat-stickers/releases/download/v1.2.0/ChatStickers-v1.2.0-win-x64.zip)** | 稳定版 v1.2.0 | Windows x64 | [Windows 指南](INSTALL.md) |
 | **[下载 Mac 版（ZIP）](https://github.com/SHIN09-git/chat-stickers/releases/download/v1.2.0/ChatStickers-v1.2.0-macOS-universal.zip)** | **测试版** v1.2.0 | macOS 13 及以上，Apple 芯片和 Intel 通用 | [Mac 指南](https://github.com/SHIN09-git/chat-stickers/blob/main/Mac/README.md) |
 
-Mac 测试版尚未经过 Apple 公证，QQ 收藏导入为实验功能。两个版本的校验文件和更新记录见 [全部版本](https://github.com/SHIN09-git/chat-stickers/releases)。
+Mac 测试版尚未经过 Apple 公证，QQ 收藏导入为实验功能。查看[更新记录与测试结果](https://github.com/SHIN09-git/chat-stickers/blob/main/CHANGELOG.md)，或到[发布页](https://github.com/SHIN09-git/chat-stickers/releases)下载旧版和校验文件。
 
 [快速安装](#快速安装) · [开始使用](#开始使用) · [导入表情](#导入表情) · [数据与隐私](#数据与隐私) · [MIT 许可证](LICENSE)
 
 ## 快速安装
+
+已装好 Codex 插件的用户可以直接跳到[开始使用](#开始使用)。下面的步骤用于单独安装桌面程序。
 
 **Mac**　解压后，将 `Chat Stickers.app` 拖到「应用程序」再打开。点击菜单栏的笑脸导入表情，点一下表情复制，再回到 Codex 按 `⌘V` 粘贴。首次打开遇到系统提示时，请查看 [Mac 指南](https://github.com/SHIN09-git/chat-stickers/blob/main/Mac/README.md)。
 
