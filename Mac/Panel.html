@@ -39,7 +39,7 @@ const isSelecting=()=>['import','manage'].includes(mode)
 const byIds=(rows,ids)=>{let m=new Map(rows.map(c=>[c.id,c]));return ids.map(x=>m.get(x)).filter(Boolean)}
 function switchMode(next){
  mode=next;selection.clear();tab='all';$('query').value='';grid.scrollTop=0;$('tag').checked=true;drag=null;$('box').hidden=true
- if(next==='sort')sorted=ordered().map(c=>c.id)
+ if(next==='sort')sorted=model.manual.length?model.manual.slice():model.cards.map(c=>c.id)
 }
 function ordered(){
  if(mode==='import')return model.preview||[]

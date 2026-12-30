@@ -42,7 +42,15 @@ enum QQ {
         return newest(paths)
     }
     static func newest(_ files:[URL]) -> [URL] {
-        files.map { ($0, (try? $0.resourceValues(forKeys:[.creationDateKey]).creationDate) ?? .distantPast) }
-            .sorted { $0.1 == $1.1 ? $0.0.path < $1.0.path : $0.1 > $1.1 }.map { $0.0 }
+        var dates = [URL: Date]()
+        for file in files {
+            let info = try? file.resourceValues(forKeys:[.creationDateKey])
+            dates[file] = info?.creationDate ?? Date.distantPast
+        }
+        return files.sorted { a,b in
+            let first = dates[a]!, second = dates[b]!
+            if first == second { return a.path < b.path }
+            return first > second
+        }
     }
 }

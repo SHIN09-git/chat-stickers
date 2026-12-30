@@ -3,6 +3,9 @@ on:
   push:
     branches: [macos-beta]
   workflow_dispatch:
+concurrency:
+  group: macos-beta-build
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -24,9 +27,10 @@ jobs:
           "$RUNNER_TEMP/venv/bin/python" tests/make_fixtures.py "$RUNNER_TEMP/fixtures"
       - name: Test macOS library
         run: |
-          swiftc -swift-version 5 Mac/Library.swift Mac/QQ.swift Mac/Recognition.swift Mac/Tests/main.swift -o "$RUNNER_TEMP/check"
+          swiftc -swift-version 5 -whole-module-optimization Mac/Library.swift Mac/QQ.swift Mac/Recognition.swift Mac/Tests/main.swift -o "$RUNNER_TEMP/check"
           "$RUNNER_TEMP/check" "$RUNNER_TEMP/fixtures"
       - name: Build universal app and test the rendered gallery
+        if: always() && !cancelled()
         run: bash Mac/build.sh "$RUNNER_TEMP/fixtures"
       - name: Save the verified application and gallery snapshot
         uses: actions/upload-artifact@v6
