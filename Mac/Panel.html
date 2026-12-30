@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src sticker:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<style>
+:root{color-scheme:light dark;--bg:#fff;--ink:#202124;--label:#666a73;--soft:#f5f6f7;--line:#e8e9ec;--hover:#e9ebee;--inverse:white;--blue:#206bea}
+@media(prefers-color-scheme:dark){:root{--bg:#222225;--ink:#f5f5f5;--label:#b8bac2;--soft:#303034;--line:#414147;--hover:#42434a;--inverse:#222;--blue:#6ca8ff}}
+*{box-sizing:border-box}body{margin:0;padding:12px 18px 0;font:13px -apple-system,BlinkMacSystemFont,"Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);-webkit-user-select:none;user-select:none;display:flex;flex-direction:column;height:100vh}
+header,nav,footer,.row,label{display:flex;align-items:center;gap:8px}header{height:40px;margin-bottom:11px}h1{font-size:19px;margin:0 auto 0 1px;white-space:nowrap;letter-spacing:-.4px}
+button,input,select{font:inherit;color:inherit}button,select{appearance:none;-webkit-appearance:none;background:var(--soft);border:0;padding:0 12px;height:32px;border-radius:10px;cursor:pointer;white-space:nowrap}button:hover{background:var(--hover)}button:active{opacity:.72}button:disabled{opacity:.45;pointer-events:none}button.primary,button.on{background:var(--ink);color:var(--inverse)}
+label{font-size:12px;gap:4px;cursor:pointer;color:var(--label);margin-right:5px}input[type=checkbox]{margin:0;accent-color:var(--ink)}[hidden]{display:none!important}
+.search{display:flex;align-items:center;flex-shrink:0;gap:7px;padding:0 12px;height:38px;background:var(--soft);border:1px solid var(--line);border-radius:12px;color:var(--label)}
+input[type=search]{background:none;border:0;outline:none;flex:1;height:100%;color:var(--ink);-webkit-appearance:none}
+nav{height:48px;flex-shrink:0}nav button{background:none;height:26px;border-radius:20px;padding:0 11px}#total{margin-left:auto;font-size:12px;color:var(--label)}
+#grid{flex:1;min-height:0;overflow:auto;padding:3px;display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:9px;align-content:start;position:relative;margin:0 -3px}
+.tile{display:flex;align-items:center;justify-content:center;position:relative;aspect-ratio:1.18;width:100%;height:auto;min-height:0;padding:5px;border-radius:13px;background:var(--soft);overflow:hidden;touch-action:none}
+.tile img{height:100%;width:100%;object-fit:contain;pointer-events:none;-webkit-user-drag:none}.tile:hover{box-shadow:inset 0 0 0 1px var(--line)}.tile.selected{box-shadow:inset 0 0 0 2px var(--ink)}
+.selected:after{content:"✓";font-weight:600;font-size:10px;position:absolute;right:5px;top:5px;border-radius:50%;background:var(--ink);color:var(--inverse);width:16px;height:16px;line-height:16px}
+footer{min-height:41px;color:var(--label);font-size:12px}#status{flex:1;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}#empty{grid-column:1/-1;text-align:center;color:var(--label);padding:80px 0 0;line-height:1.9}
+#empty svg{display:block;margin:0 auto 12px;color:var(--label)}#empty b{color:var(--ink);font-size:15px}
+#menu{position:absolute;top:50px;right:18px;border-radius:14px;box-shadow:0 10px 32px #12141a22;border:1px solid var(--line);padding:5px;background:var(--bg);min-width:162px;z-index:3}
+#menu button{display:block;width:100%;text-align:left;background:transparent}#menu button:hover{background:var(--soft)}
+dialog{background:var(--bg);color:var(--ink);border:0;border-radius:16px;padding:23px;width:365px;box-shadow:0 14px 55px #0002}dialog::backdrop{background:#12162055}
+dialog h2{margin:0;font-size:17px}dialog p{color:var(--label);white-space:pre-line;line-height:1.65}dialog .row{justify-content:flex-end;margin-top:22px}
+.danger{background:#c73d39!important;color:white!important}
+#box{position:absolute;background:#287af51a;border:1px solid var(--blue);pointer-events:none;z-index:2}
+</style>
+<header><h1 id="title">表情库</h1><label id="opt"><input type="checkbox" id="replies">让 Codex 主动发表情包</label><button id="add">＋ 导入 ⌄</button><button id="more" aria-label="更多">•••</button><button id="back" hidden>取消</button><button id="ok" class="primary" hidden>完成</button></header>
+<div class="search"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="6.5" cy="6.5" r="5"/><path d="M10 10l4.5 4.5"/></svg><input type="search" placeholder="搜索表情" id="query"></div>
+<nav><button id="all" class="on">全部</button><button id="recent">最近</button><button id="select" hidden>全选</button><label id="batch" hidden><input type="checkbox" id="tag" checked>为这批表情打标签</label><span id="total"></span><button id="sort">⇅ 排序</button></nav>
+<div id="grid"></div><footer><span id="status" role="status"></span><button id="retry" hidden>补打标签</button></footer>
+<div hidden id="menu"></div><div id="box" hidden></div>
+<dialog id="confirm"><h2></h2><p></p><b></b><div class="row"><button id="no">取消</button><button class="primary" id="yes">确认开启</button></div></dialog>
+<script>
+'use strict'
+const $=id=>document.getElementById(id), grid=$('grid'), menu=$('menu'), dialog=$('confirm')
+const send=(op,data={})=>window.webkit.messageHandlers.panel.postMessage({op,...data})
+let model={cards:[],recent:[],manual:[]},mode='home',tab='all',visible=[],selection=new Set(),sorted=[],drag,from,lock=false
+const isSelecting=()=>['import','manage'].includes(mode)
+const byIds=(rows,ids)=>{let m=new Map(rows.map(c=>[c.id,c]));return ids.map(x=>m.get(x)).filter(Boolean)}
+function switchMode(next){
+ mode=next;selection.clear();tab='all';$('query').value='';grid.scrollTop=0;$('tag').checked=true;drag=null;$('box').hidden=true
+ if(next==='sort')sorted=model.manual.length?model.manual.slice():model.cards.map(c=>c.id)
+}
+function ordered(){
+ if(mode==='import')return model.preview||[]
+ if(mode==='sort')return byIds(model.cards,sorted)
+ if(tab==='recent')return byIds(model.cards,model.recent)
+ return model.manual.length?byIds(model.cards,model.manual):model.cards
+}
+function update(data){
+ model=data;lock=false
+ if(data.reset)switchMode(data.preview?'import':'home')
+ if(mode==='import'&&!data.preview)switchMode('home')
+ $('status').textContent=data.status||''
+ render()
+}
+function mark(){
+ let n=selection.size
+ $('ok').textContent=mode==='sort'?'完成':(mode==='manage'?'删除':'导入')+(n?' '+n+' 张':'')
+ $('ok').disabled=lock||mode!=='sort'&&!n
+ $('select').textContent=visible.length&&visible.every(c=>selection.has(c.id))?'取消全选':'全选'
+ grid.querySelectorAll('.tile').forEach(b=>b.classList.toggle('selected',selection.has(b.dataset.id)))
+}
+function render(){
+ const main=mode==='home'
+ $('title').textContent=({home:'表情库',manage:'管理表情',import:model.source||'导入表情',sort:'调整顺序'})[mode]
+ for(const name of ['add','more','opt','all','recent'])$(name).hidden=!main
+ $('all').classList.toggle('on',tab==='all');$('recent').classList.toggle('on',tab==='recent')
+ $('select').hidden=!isSelecting();$('batch').hidden=mode!=='import'||!model.enabled
+ $('query').disabled=mode==='sort'
+ $('ok').classList.toggle('danger',mode==='manage');$('ok').hidden=$('back').hidden=main
+ $('replies').checked=!!model.enabled
+ $('retry').hidden=!main||!model.enabled||model.busy||!model.missing
+ let terms=$('query').value.trim().toLowerCase().split(/\s+/).filter(Boolean)
+ visible=ordered().filter(c=>terms.every(t=>c.words.includes(t)||(model.aliases[t]||[]).some(a=>c.words.includes(a))))
+ $('total').textContent=visible.length+' 张';$('sort').hidden=!main||tab!=='all'||!!terms.length||visible.length<2
+ const frag=document.createDocumentFragment()
+ for(const c of visible){
+   let b=document.createElement('button'),img=document.createElement('img')
+   b.className='tile';b.dataset.id=c.id;b.setAttribute('aria-label',c.title);img.loading='lazy';img.draggable=false;img.alt=''
+   img.src='sticker://thumb/'+c.id;b.append(img)
+   if(c.animated){b.onmouseenter=()=>img.src='sticker://original/'+c.id;b.onmouseleave=()=>img.src='sticker://thumb/'+c.id}
+   if(main){
+     b.onclick=()=>send('use',{id:c.id});b.oncontextmenu=e=>{e.preventDefault();send('copy',{id:c.id})}
+   }else if(mode==='sort'){
+     b.draggable=true;b.ondragstart=e=>{from=c.id;e.dataTransfer.setData('text/plain',c.id)}
+     b.ondragover=e=>e.preventDefault()
+     b.ondrop=e=>{e.preventDefault();if(!from||from===c.id)return;let n=sorted.indexOf(c.id);sorted.splice(sorted.indexOf(from),1);sorted.splice(n,0,from);from=null;render()}
+     b.ondragend=()=>from=null
+   }else b.onclick=e=>{if(!e.detail){toggle(c.id);mark()}}
+   frag.appendChild(b)
+ }
+ grid.replaceChildren(frag)
+ if(!visible.length){
+    let d=document.createElement('div');d.id='empty'
+    d.innerHTML='<svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><rect x="4" y="4" rx="13" width="36" height="36"/><path d="M15 26Q22 33 29 26M16 16v2M28 16v2"/></svg>'
+    let b=document.createElement('b')
+    b.textContent=terms.length?'没有搜索结果':tab==='recent'?'暂无最近使用':mode==='import'?'没有可导入的新表情':'还没有表情';d.append(b)
+    if(!terms.length&&main&&tab==='all')d.append(document.createElement('br'),'点击右上角「导入」，从 QQ 或文件夹添加')
+    grid.append(d)
+ }
+ mark()
+}
+function toggle(id){if(selection.has(id))selection.delete(id);else selection.add(id)}
+grid.onpointerdown=e=>{
+ if(!isSelecting()||e.button!==0)return
+ drag={x:e.clientX,y:e.clientY+grid.scrollTop,original:new Set(selection),id:e.target.closest('button')?.dataset.id,toggle:e.metaKey}
+ grid.setPointerCapture(e.pointerId)
+}
+grid.onpointermove=e=>{
+ if(!drag)return
+ const x=drag.x,y=drag.y-grid.scrollTop
+ if(!drag.moved&&Math.hypot(e.clientX-x,e.clientY-y)<5)return
+ drag.moved=true
+ const g=grid.getBoundingClientRect()
+ if(e.clientY>g.bottom-16)grid.scrollTop+=10
+ if(e.clientY<g.top+16)grid.scrollTop-=10
+ let left=Math.min(x,e.clientX),right=Math.max(x,e.clientX),top=Math.min(y,e.clientY),bottom=Math.max(y,e.clientY)
+ $('box').hidden=false;Object.assign($('box').style,{left:left+'px',top:Math.max(top,g.top)+'px',width:(right-left)+'px',height:Math.max(0,Math.min(bottom,g.bottom)-Math.max(top,g.top))+'px'})
+ selection=new Set(drag.original)
+ grid.querySelectorAll('.tile').forEach(b=>{let r=b.getBoundingClientRect();if(r.right>left&&r.left<right&&r.bottom>top&&r.top<bottom){if(drag.toggle)toggle(b.dataset.id);else selection.add(b.dataset.id)}})
+ mark()
+}
+function finish(cancel){
+ if(!drag)return
+ if(cancel)selection=drag.original
+ else if(!drag.moved&&drag.id)toggle(drag.id)
+ drag=null;$('box').hidden=true;mark()
+}
+grid.onpointerup=()=>finish(false);grid.onlostpointercapture=()=>finish(true)
+$('query').oninput=()=>{selection.clear();grid.scrollTop=0;render()}
+for(const t of ['all','recent'])$(t).onclick=()=>{tab=t;grid.scrollTop=0;render()}
+$('select').onclick=()=>{selection=new Set($('select').textContent==='全选'?visible.map(c=>c.id):[]);mark()}
+function popup(anchor,options){
+ if(!menu.hidden&&menu.dataset.id===anchor){menu.hidden=true;return}
+ menu.replaceChildren();menu.hidden=false;menu.dataset.id=anchor;menu.style.right=(innerWidth-$(anchor).getBoundingClientRect().right)+'px'
+ for(const [name,action] of options){
+    let b=document.createElement('button');b.textContent=name;b.onclick=()=>{menu.hidden=true;action()};menu.append(b)
+ }
+}
+document.addEventListener('pointerdown',e=>{if(!menu.contains(e.target)&&!['add','more','sort'].includes(e.target.id))menu.hidden=true})
+$('add').onclick=()=>popup('add',[['选择图片',()=>send('files')],['选择文件夹',()=>send('folder')],['从 QQ 导入',()=>send('qq')],['从剪贴板导入',()=>send('clipboard')]])
+$('more').onclick=()=>popup('more',[['管理表情',()=>{switchMode('manage');render()}],['打开图库文件夹',()=>send('folderShow')],['自定义图库文件夹…',()=>send('chooseHome')],...(model.custom?[['恢复默认图库',()=>send('restoreHome')]]:[]),[(model.paste?'✓ ':'')+'自动粘贴到 Codex',()=>send('pastePref')],['退出表情库',()=>send('quit')]])
+$('sort').onclick=()=>popup('sort',[['最新添加在前',()=>send('order',{ids:[]})],['拖动调整顺序',()=>{switchMode('sort');render()}]])
+function ask(title,body,notice,action,danger=false){
+ dialog.querySelector('h2').textContent=title;dialog.querySelector('p').textContent=body;dialog.querySelector('b').textContent=notice
+ $('yes').textContent=danger?'确认删除':'确认开启';$('yes').classList.toggle('danger',danger)
+ $('yes').onclick=()=>{dialog.close();action()};dialog.showModal();$('no').focus()
+}
+$('no').onclick=()=>dialog.close()
+$('replies').onchange=()=>{
+ $('replies').checked=model.enabled
+ if(model.enabled)return send('disable')
+ ask('让 Codex 主动发表情包？','聊天时，Codex 可以挑选你收藏的表情回复你。\n'+(model.missing?'现在有 '+model.missing+' 张表情还没有标签。':'已有标签会直接使用。')+'未标注和新导入表情的缩略图会发给 Codex。'+(model.plugin?'':'应用会在本机安装选图技能。'),'识别会消耗 Codex 额度（Token）。',()=>send('enable'))
+}
+$('retry').onclick=()=>send('retry')
+$('back').onclick=()=>{if(mode==='import')send('discard');switchMode('home');render()}
+$('ok').onclick=()=>{
+ if(lock)return
+ const ids=mode==='sort'?sorted:visible.filter(c=>selection.has(c.id)).map(c=>c.id)
+ function apply(){lock=true;mark();send(mode==='import'?'import':mode==='sort'?'order':'delete',{ids,tag:model.enabled&&$('tag').checked})}
+ if(mode==='manage')ask('删除 '+ids.length+' 张表情？','图库副本将移到废纸篓，导入时的原文件会保留。','',apply,true)
+ else apply()
+}
+document.onkeydown=e=>{
+ if(dialog.open)return
+ if(e.key==='Escape'){if(drag)finish(true);else if(!menu.hidden)menu.hidden=true;else if(mode!=='home')$('back').click();else send('hide')}
+ if(e.metaKey&&e.key==='a'&&isSelecting()&&document.activeElement!==$('query')){e.preventDefault();selection=new Set(visible.map(c=>c.id));mark()}
+}
+send('ready')
+</script></html>

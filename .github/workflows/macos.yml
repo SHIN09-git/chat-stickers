@@ -1,0 +1,55 @@
+name: macOS beta
+on:
+  push:
+    branches: [codex-plugin, main]
+    paths: ['Mac/**', '.github/workflows/macos.yml', 'Panel/tag-*', 'skill/chat-stickers/assets/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    name: Build and test on Intel
+    runs-on: macos-26-intel
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build universal app and test the extracted ZIP
+        run: |
+          test "$(uname -m)" = x86_64
+          bash Mac/Tests/check.sh
+          bash Mac/build.sh "$RUNNER_TEMP/fixtures"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ChatStickers-universal
+          path: |
+            dist/*.zip
+            dist/mac-panel.png
+          if-no-files-found: error
+          retention-days: 7
+
+  apple-silicon:
+    name: Verify same ZIP on Apple silicon
+    needs: build
+    runs-on: macos-26
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          name: ChatStickers-universal
+          path: dist
+      - name: Verify the library, signature, launcher, gallery and consent
+        run: |
+          test "$(uname -m)" = arm64
+          bash Mac/Tests/check.sh
+          bash Mac/Tests/verify.sh "$RUNNER_TEMP/fixtures" "$RUNNER_TEMP/verify"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Apple-silicon-preview
+          path: dist/mac-panel.png
+          if-no-files-found: error
+          retention-days: 7
