@@ -20,7 +20,7 @@
 
 ### Windows 安装包
 
-1. 打开 [最新 Release](https://github.com/SHIN09-git/chat-stickers/releases/latest)，下载 `ChatStickers-v1.1.0-win-x64.zip`。可用 `Get-FileHash .\ChatStickers-v1.1.0-win-x64.zip` 核对同一页面的 `SHA256SUMS.txt`。
+1. 打开 [最新 Release](https://github.com/SHIN09-git/chat-stickers/releases/latest)，下载 `ChatStickers-v1.1.1-win-x64.zip`。可用 `Get-FileHash .\ChatStickers-v1.1.1-win-x64.zip` 核对同一页面的 `SHA256SUMS.txt`。
 2. 将 ZIP 完整解压到新目录。在能看到 `install.ps1`、`bin` 和 `skill` 的目录打开 PowerShell 7。
 3. 确认来源并检查脚本后运行 `./install.ps1`。首次安装没有预设表情，启动后请按[验证](#验证)中的步骤导入。
 
@@ -82,11 +82,12 @@ Set-Location -LiteralPath ./chat-stickers
 | 点击后只复制了表情 | 检查「… → 自动粘贴到 Codex」。若无法定位输入框，在草稿里按 `Ctrl + V`。 |
 | QQ 账号列表为空 | 先登录 Windows 桌面 QQ，等几秒或点刷新。自定义数据目录可点「选目录」，选择对应的 `Tencent Files` 文件夹。 |
 | 无法打标签 | 确认使用 ChatGPT 账号登录。程序当前查找 `%LOCALAPPDATA%\Programs\OpenAI\Codex\bin\codex.exe`。安装位置或命令行参数不兼容时，可关闭「让 Codex 主动发表情包」，继续手动选图。 |
+| 打不开图库文件夹 | 按 `Win + R`，输入 `%LOCALAPPDATA%\ChatStickers\library` 后回车。若路径被同名文件占用，请先备份并移走这个文件，再打开表情库。 |
 
 ## 更新与卸载
 
 **更新**　右键系统托盘中的「表情库」并选择「退出」。使用 ZIP 时，将新版解压到一个新目录。使用 Git 时，在原仓库目录运行 `git pull --ff-only`。从对应源码目录再次运行 `./install.ps1`。更新前建议备份个人数据目录。
 
-从 v1.0.0 升级到 v1.1.0 后，主动回图和识别默认关闭。已有图片、标签和排序保留。若要继续使用，请按[验证](#验证)中的第 4 步开启。
+从 v1.0.0 升级到 v1.1.1 后，主动回图和识别默认关闭。已有图片、标签和排序保留。若要继续使用，请按[验证](#验证)中的第 4 步开启。
 
 **卸载**　先退出托盘程序，再移除桌面上指向此程序的快捷方式和上表中的 `skills\chat-stickers` 安装目录。重启 Codex 以刷新 Skill 列表。保留个人数据目录即可留存收藏和标签。只在确定不再需要这些数据时，另外删除 `%LOCALAPPDATA%\ChatStickers`。

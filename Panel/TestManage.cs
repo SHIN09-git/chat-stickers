@@ -36,6 +36,30 @@ internal static partial class Test {
             var entries=menu.Items.OfType<MenuItem>().ToArray();
             Check(entries.Length==6&&entries.Count(i=>i.IsCheckable)==2,"menu options");
             menu.IsOpen=false;
+            var folder=entries.Single(x=>x.Header.ToString()=="打开图库文件夹");
+            // Use a temporary library only. Never launch a real window from the regression suite.
+            var aside=Path.Combine(home,"aside");
+            Directory.Move(lib.UserFiles,aside);
+            File.WriteAllText(lib.UserFiles,"keep");
+            folder.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            Check(picker.Status.Text.Contains("同名文件") && File.ReadAllText(lib.UserFiles)=="keep","path collision");
+            picker.Open(false);
+            Check(lib.FolderUnavailable && picker.Status.Text.Contains("不可用"),"reopen after collision");
+            Check(new Library(assets,home).FolderUnavailable,"startup after collision");
+            Shot(picker,Path.Combine(output,"folder-error.png"));
+            File.Move(lib.UserFiles,Path.Combine(home,"preserved-file"));
+            System.Diagnostics.ProcessStartInfo? launched=null;
+            picker.Folder(cmd=>launched=cmd);
+            Check(Directory.Exists(lib.UserFiles) && launched!=null && !launched.UseShellExecute &&
+                  Path.GetFileName(launched.FileName)=="explorer.exe" && Path.IsPathFullyQualified(launched.FileName) &&
+                  launched.ArgumentList.Single()==lib.UserFiles,"missing folder and explorer command");
+            picker.Folder(_=>throw new System.ComponentModel.Win32Exception(5));
+            Check(picker.Status.Text.Contains("Win + R"),"launcher failure");
+            picker.Folder(_=>throw new UnauthorizedAccessException());
+            Check(picker.Status.Text.Contains("权限"),"permission denied");
+            picker.Open(false);
+            Check(!lib.FolderUnavailable && picker.Status.Text=="","recover after access restored");
+            Log("Folder command, missing folder, collision, access errors, startup and recovery OK");
             entries[0].RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
             await Task.Delay(80);
             Check(picker.Managing && !picker.RemoveSelected.IsEnabled && !picker.SortButton.IsVisible,"management");

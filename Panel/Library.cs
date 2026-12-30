@@ -91,7 +91,7 @@ internal sealed partial class Library {
     public Library(string assets,string home){
         Assets=assets;Home=home;Store=new TagStore(home);
         synonyms=Synonyms.Load(assets);
-        UserFiles=Directory.CreateDirectory(Path.Combine(home,"library")).FullName;
+        UserFiles=Path.GetFullPath(Path.Combine(home,"library"));
         history=Path.Combine(home,"picker.json");
         LoadOrder();
         LoadHidden();
@@ -111,15 +111,30 @@ internal sealed partial class Library {
     }
     DateTime directoryStamp;
     long lastScan;
+    internal bool FolderUnavailable {get;private set;}
     internal void RefreshIfChanged(){
-        // File names are content-addressed. Re-scan periodically even on volumes with coarse timestamps.
-        if(Environment.TickCount64-lastScan>=60000||Directory.GetLastWriteTimeUtc(UserFiles)!=directoryStamp)Refresh();
+        // Re-scan periodically even on volumes with coarse timestamps. Retry after an access error.
+        if(!FolderUnavailable && Environment.TickCount64-lastScan<60000){
+            try{if(Directory.GetLastWriteTimeUtc(UserFiles)==directoryStamp)return;}
+            catch(Exception e)when(e is IOException or UnauthorizedAccessException){}
+        }
+        Refresh();
     }
     public void Refresh(){
-        directoryStamp=Directory.GetLastWriteTimeUtc(UserFiles);
+        FileInfo[] files;
+        try{
+            var folder=Directory.CreateDirectory(UserFiles);
+            directoryStamp=folder.LastWriteTimeUtc;
+            files=folder.GetFiles();
+            FolderUnavailable=false;
+        }catch(Exception e)when(e is IOException or UnauthorizedAccessException){
+            // Do not replace a conflicting file or show stale thumbnails.
+            files=Array.Empty<FileInfo>();
+            FolderUnavailable=true;
+        }
         lastScan=Environment.TickCount64;
         All=new();
-        foreach(var f in new DirectoryInfo(UserFiles).EnumerateFiles().OrderByDescending(x=>x.CreationTimeUtc).ThenBy(x=>x.Name,StringComparer.Ordinal)){
+        foreach(var f in files.OrderByDescending(x=>x.CreationTimeUtc).ThenBy(x=>x.Name,StringComparer.Ordinal)){
             var m=Regex.Match(f.Name,@"^(.+)--([a-f0-9]{16})\.(png|jpe?g|gif|webp)$",RegexOptions.IgnoreCase);
             if(!m.Success||f.Attributes.HasFlag(FileAttributes.ReparsePoint))continue;
             string id="u-"+m.Groups[2].Value.ToLowerInvariant();

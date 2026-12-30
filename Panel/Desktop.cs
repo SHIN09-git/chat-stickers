@@ -47,6 +47,17 @@ internal static partial class Desktop {
     internal static int NativeSize=>Marshal.SizeOf<Input>();
     internal static IntPtr TestTarget;
 #endif
+    internal static ProcessStartInfo FolderCommand(string path){
+        // Pass the directory as one argument, never as a program or a shell command.
+        var folder=Directory.CreateDirectory(path);
+        var windows=Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+        if(string.IsNullOrEmpty(windows))throw new DirectoryNotFoundException();
+        var command=new ProcessStartInfo(Path.Combine(windows,"explorer.exe")){
+            UseShellExecute=false,WorkingDirectory=windows
+        };
+        command.ArgumentList.Add(folder.FullName);
+        return command;
+    }
     public static void RoundCorners(IntPtr hwnd) {
         int corners=2;DwmSetWindowAttribute(hwnd,33,ref corners,sizeof(int));
     }

@@ -4,7 +4,7 @@
 
 | 下载安装包 | 版本 | 适用系统 | 安装与使用 |
 | --- | --- | --- | --- |
-| **[下载 Windows 版（ZIP）](https://github.com/SHIN09-git/chat-stickers/releases/download/v1.1.0/ChatStickers-v1.1.0-win-x64.zip)** | 稳定版 v1.1.0 | Windows x64 | [Windows 指南](INSTALL.md) |
+| **[下载 Windows 版（ZIP）](https://github.com/SHIN09-git/chat-stickers/releases/download/v1.1.1/ChatStickers-v1.1.1-win-x64.zip)** | 稳定版 v1.1.1 | Windows x64 | [Windows 指南](INSTALL.md) |
 | **[下载 Mac 版（ZIP）](https://github.com/SHIN09-git/chat-stickers/releases/download/v1.2.0-beta.1/ChatStickers-v1.2.0-beta.1-macOS-universal.zip)** | **测试版** v1.2.0-beta.1 | macOS 13 及以上，Apple 芯片和 Intel 通用 | [Mac 指南](https://github.com/SHIN09-git/chat-stickers/blob/v1.2.0-beta.1/Mac/README.md) |
 
 Mac 测试版尚未经过 Apple 公证，QQ 收藏导入为实验功能。两个版本的校验文件和更新记录见 [全部版本](https://github.com/SHIN09-git/chat-stickers/releases)。

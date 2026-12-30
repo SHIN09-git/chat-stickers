@@ -85,7 +85,25 @@ public partial class Picker:Window {
         await recognition.Completion;
         Application.Current.Shutdown();
     }
-    void Folder()=>Process.Start(new ProcessStartInfo(library.UserFiles){UseShellExecute=true});
+    internal void Folder(Action<ProcessStartInfo>? launch=null){
+        try{
+            var command=Desktop.FolderCommand(library.UserFiles);
+            if(launch!=null)launch(command);
+            else{
+                using var explorer=Process.Start(command);
+                if(explorer==null)throw new InvalidOperationException();
+            }
+        }catch(Exception e)when(e is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception
+                                  or InvalidOperationException or NotSupportedException or ArgumentException or System.Security.SecurityException){
+            var reason=File.Exists(library.UserFiles)?"图库路径被同名文件占用，请检查该文件":
+                e is UnauthorizedAccessException?"无法访问图库文件夹，请检查权限":
+                "请按 Win + R 打开 %LOCALAPPDATA%\\ChatStickers\\library";
+            if(IsVisible){
+                Status.Text=reason;
+                Dot.Fill=Brushes.DarkOrange;
+            }else tray.ShowBalloonTip(4000,"表情库",reason+"。"+library.UserFiles,WF.ToolTipIcon.Warning);
+        }
+    }
 #if DEBUG
     internal bool Bench;
 #endif
@@ -134,6 +152,11 @@ public partial class Picker:Window {
         Retry.Content=error.Length>0?"重试":"补打标签";
         Dot.Fill=new SolidColorBrush(Color.FromRgb(108,114,126));
         if(importing){Status.Text="导入中…";return;}
+        if(library.FolderUnavailable){
+            Status.Text="图库文件夹不可用，请检查路径和访问权限";
+            Dot.Fill=Brushes.DarkOrange;
+            return;
+        }
         if(!library.AllowReplies){Status.Text=importSummary;return;}
         if(active){
             int finished=recognition.Done+recognition.Failed;
