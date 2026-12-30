@@ -18,11 +18,15 @@ for arch in arm64 x86_64; do
   xcrun swiftc -swift-version 5 -O -whole-module-optimization -target "$arch-apple-macos13.0" -file-prefix-map "$PWD=." Mac/*.swift -o "$out/$arch"
 done
 lipo -create "$out/arm64" "$out/x86_64" -output "$bin"
-lipo -verify_arch arm64 x86_64 "$bin"
+lipo "$bin" -verify_arch arm64 x86_64
 codesign --force --sign - --timestamp=none "$app"
 codesign --verify --strict --verbose=2 "$app"
 ditto -c -k --norsrc --keepParent "$app" dist/ChatStickers-v1.2.0-beta.1-macOS-universal.zip
 if [[ $# == 1 ]]; then
+  mkdir -p "$out/verify"
+  ditto -x -k dist/ChatStickers-v1.2.0-beta.1-macOS-universal.zip "$out/verify"
+  codesign --verify --strict --verbose=2 "$out/verify/Chat Stickers.app"
+  bin="$out/verify/Chat Stickers.app/Contents/MacOS/ChatStickers"
   "$bin" --test-render "$1" "$PWD/dist/mac-panel.png"
   test -s dist/mac-panel.png
   test "$("$bin" --pick --status)" = off
