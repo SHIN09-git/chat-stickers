@@ -10,11 +10,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, macos-15-intel]
+        os: [macos-latest, macos-26-intel]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - name: Prepare synthetic test images
@@ -24,5 +24,16 @@ jobs:
           "$RUNNER_TEMP/venv/bin/python" tests/make_fixtures.py "$RUNNER_TEMP/fixtures"
       - name: Test macOS library
         run: |
-          swiftc -swift-version 5 Mac/Library.swift Mac/QQ.swift Mac/Tests/main.swift -o "$RUNNER_TEMP/check"
+          swiftc -swift-version 5 Mac/Library.swift Mac/QQ.swift Mac/Recognition.swift Mac/Tests/main.swift -o "$RUNNER_TEMP/check"
           "$RUNNER_TEMP/check" "$RUNNER_TEMP/fixtures"
+      - name: Build universal app and test the rendered gallery
+        run: bash Mac/build.sh "$RUNNER_TEMP/fixtures"
+      - name: Save the verified application and gallery snapshot
+        uses: actions/upload-artifact@v6
+        with:
+          name: ChatStickers-${{ matrix.os }}
+          path: |
+            dist/*.zip
+            dist/mac-panel.png
+          if-no-files-found: error
+          retention-days: 7

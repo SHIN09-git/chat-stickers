@@ -35,4 +35,13 @@ let accounts = QQ.accounts([qq.path+"/nt_db/emoji.db",dataDir.path+"/nt_qq_other
 precondition(accounts == [qq] && QQ.files(qq).count==1)
 let candidate = try Candidate(sample,account:qq)
 do { _ = try lib.add([candidate], active:{[]}); fatalError("logout") } catch Problem.account {}
+let batch=cards.map(\.card)
+let contact=try sheet(batch,root)
+let parsed=try parseLabels(Data(#"{"items":["1|ok|收到|开心|有消息|同意","3||跳跃|激动|庆祝|鼓掌"]}"#.utf8),batch)
+precondition(contact.count>100 && parsed.count==2 && parsed[key]?.text=="ok")
+let mockHome=temp.appendingPathComponent("test-home")
+let src=URL(fileURLWithPath:fm.currentDirectoryPath).appendingPathComponent("Mac/Skill")
+try Skill.install(mockHome,bundle:temp,source:src)
+try Skill.install(mockHome,bundle:temp,source:src)
+precondition(fm.fileExists(atPath:mockHome.appendingPathComponent("skills/chat-stickers/SKILL.md").path))
 print("PASS: macOS import, animation, deduplication, opt-in, suggestions, QQ session guard")
