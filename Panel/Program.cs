@@ -29,7 +29,15 @@ internal static class Program {
             return 0;
         }
         try{
-            var picker=new Picker(new Library(assets,home));
+            var location=new LibraryLocation(home);
+            Library library;
+            try{library=location.Open(assets);}
+            catch(Exception)when(location.Custom){
+                if(MessageBox.Show("无法打开自定义图库。请连接原磁盘后重试，或切回默认图库。\n切回会使用默认图库原有的内容和设置，两边文件都会保留。\n\n现在切回默认图库吗？",
+                    "表情库",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return 1;
+                library=location.Restore(assets);
+            }
+            var picker=new Picker(library,location:location);
             var registration=ThreadPool.RegisterWaitForSingleObject(show,(_,_)=>app.Dispatcher.InvokeAsync(()=>picker.Open(false)),null,-1,false);
             if(!Array.Exists(args,x=>x=="--tray"))picker.Open(false);
             File.WriteAllText(Path.Combine(home,"session.txt"),Environment.ProcessId+"\n"+(picker.LaunchEnabled?"表情按钮":"托盘入口"));

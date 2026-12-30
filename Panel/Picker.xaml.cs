@@ -15,8 +15,9 @@ using WF=System.Windows.Forms;
 namespace ChatStickers;
 
 public partial class Picker:Window {
-    readonly Library library;
-    internal readonly Recognition recognition;
+    Library library;
+    readonly LibraryLocation location;
+    internal Recognition recognition;
     bool importing;
     string importSummary="";
     readonly WF.NotifyIcon tray;
@@ -29,7 +30,8 @@ public partial class Picker:Window {
     internal readonly Smile Launcher;
     internal readonly DropMenu ImportOptions;
     internal bool LaunchEnabled=>Launcher.Enabled;
-    internal Picker(Library library,Recognition? queue=null){
+    internal Picker(Library library,Recognition? queue=null,LibraryLocation? location=null){
+        this.location=location??new LibraryLocation(library.Home);
         this.library=library;
         InitializeComponent();
         ImportOptions=CreateImportMenu();
@@ -49,7 +51,7 @@ public partial class Picker:Window {
 #endif
         handle=new WindowInteropHelper(this).EnsureHandle();
         Desktop.RoundCorners(handle);
-        Launcher=new Smile(this,library.Home);
+        Launcher=new Smile(this,this.location.Default);
         Deactivated+=(_,_)=>{
             managementSelection.Finish(true);
             if(pastable && IsVisible && !inDialog && !dragging && !busy && !quitting)
@@ -65,7 +67,7 @@ public partial class Picker:Window {
         menu.Items.Add("退出",null,(_,_)=>Quit());
         tray=new WF.NotifyIcon{Icon=ico,Text="表情库",Visible=true,ContextMenuStrip=menu};
         tray.MouseClick+=(_,e)=>{if(e.Button==WF.MouseButtons.Left)Open(false);};
-        Application.Current.Exit+=(_,_)=>{recognition.Stop();Launcher.Stop();tray.Dispose();ico.Dispose();};
+        Application.Current.Exit+=(_,_)=>{this.recognition.Stop();Launcher.Stop();tray.Dispose();ico.Dispose();};
         var groups=library.Builtins.Count==0 ? new[]{"全部","最近"} : new[]{"全部","斗图","心情","日常","我的","最近"};
         foreach(var g in groups){
             var button=new RadioButton{Content=g,GroupName="group"};
@@ -78,7 +80,7 @@ public partial class Picker:Window {
     }
     bool quitting;
     async void Quit(){
-        if(quitting||removing)return;
+        if(quitting||removing||switching)return;
         quitting=true;
         Hide();
         recognition.Stop();

@@ -13,6 +13,29 @@ PACK = Path(__file__).resolve().parents[1] / "assets"
 HOME = Path(os.environ["LOCALAPPDATA"]) / "ChatStickers"
 
 
+def selected_home(default):
+    pointer = default / "location.json"
+    try:
+        raw = pointer.read_text(encoding="utf-8-sig")
+    except FileNotFoundError:
+        return default
+    except (OSError, ValueError):
+        return None
+    try:
+        folder = Path(json.loads(raw))
+        if not folder.is_absolute() or folder.name != "ChatStickers-Windows":
+            return None
+        marker = folder / ".chat-stickers-windows-v1"
+        if marker.read_text(encoding="utf-8") != "1" or not (folder / "library").is_dir():
+            return None
+        for item in (folder, marker, folder / "library", folder / "tags", folder / "picker.json"):
+            if item.is_symlink() or getattr(item, "is_junction", lambda: False)():
+                return None
+        return folder
+    except (OSError, ValueError, TypeError):
+        return None
+
+
 def replies_enabled(home):
     # Old installations saved Automatic=True even without explicit consent.
     try:
@@ -199,7 +222,8 @@ def main():
     parser.add_argument("--brief", action="store_true", help="只返回前三个候选的编号和短提示")
     parser.add_argument("--status", action="store_true", help="只检查是否允许主动回图")
     args = parser.parse_args()
-    enabled = replies_enabled(HOME)
+    home = selected_home(HOME)
+    enabled = home is not None and replies_enabled(home)
     if args.status:
         print("on" if enabled else "off")
         return
@@ -207,11 +231,11 @@ def main():
         return
     details = {}
     browsing = args.list or args.find is not None or args.suggest is not None or not args.ids
-    entries = catalog(HOME, details, None if browsing else set(args.ids), tagged_only=True)
+    entries = catalog(home, details, None if browsing else set(args.ids), tagged_only=True)
     if browsing:
         suggested = args.suggest is not None
         rows = search(entries, details, args.suggest if suggested else (args.find or ""),
-                      recent_items(HOME), suggested)
+                      recent_items(home), suggested)
         if args.brief:
             for line in brief(rows):
                 print(line)
@@ -222,10 +246,11 @@ def main():
     options = [key for key in dict.fromkeys(args.ids) if key in entries]
     if not options:
         parser.error("没有匹配的图片，请用 --list 查看有效编号。")
-    key = pick(options, preview=args.preview)
+    key = pick(options, home=home, preview=args.preview)
     title, _, path = entries[key]
     title = details.get(key, {}).get("text") or title
-    print(markdown(title, path))
+    if selected_home(HOME) == home and replies_enabled(home):
+        print(markdown(title, path))
 
 
 if __name__ == "__main__":

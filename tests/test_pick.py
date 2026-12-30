@@ -45,6 +45,22 @@ class TestPicker(unittest.TestCase):
             self.assertNotIn("skipped", run("--list"))
             self.assertIn("tagged--", run(key))
             history = (home / "reactions.json").read_bytes()
+            import shutil
+            custom = Path(raw) / "新图库 (1)" / "ChatStickers-Windows"
+            shutil.copytree(home, custom)
+            pointer = home / "location.json"
+            pointer.write_text(json.dumps(str(custom)), encoding="utf-8")
+            self.assertEqual(run("--status"), "off")
+            self.assertEqual(run(key), "")
+            (custom / ".chat-stickers-windows-v1").write_text("1", encoding="utf-8")
+            self.assertIn("ChatStickers-Windows", run(key))
+            (custom / "picker.json").write_text('{"Items":[],"AllowReplies":false}', encoding="utf-8")
+            self.assertEqual(run("--status"), "off")
+            self.assertEqual(run(key), "")
+            custom.rename(custom.with_name("offline"))
+            self.assertEqual(run(key), "")
+            pointer.unlink()
+            self.assertEqual(run("--status"), "on")
             prefs.write_text('{"Items":[],"AllowReplies":false}', encoding="utf-8")
             self.assertEqual(run(key), "")
             self.assertEqual(run("--list"), "")

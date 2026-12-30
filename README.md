@@ -2,10 +2,31 @@
 
 用自己的表情包和 Codex 聊天。支持从 QQ 或文件夹批量导入，默认只保存在本机，不消耗识别 Token。想和 Codex 斗图时，可以开启「让 Codex 主动发表情包」。
 
+## 在 Codex 里安装
+
+Windows 和 Mac 共用同一个 [GitHub 插件市场](https://github.com/SHIN09-git/chat-stickers/blob/main/.agents/plugins/marketplace.json)。需要能运行 `codex plugin` 的 Codex、Git 和本机执行权限。Windows x64 还需要 Python 3。Mac 版处于测试阶段。
+
+可以把下面这句话发给本机 Codex，检查来源后再同意安装。
+
+> 请添加 GitHub 插件市场 SHIN09-git/chat-stickers，并安装 chat-stickers@shin09-stickers。
+
+也可以在终端执行以下两条命令。已有独立版的用户请先看[切换说明](INSTALL.md#codex-插件版)。
+
+```sh
+codex plugin marketplace add SHIN09-git/chat-stickers
+codex plugin add chat-stickers@shin09-stickers
+```
+
+新开一个对话说「打开表情库」。第一次打开时，插件会从 GitHub Releases 下载对应系统的桌面程序并核对 SHA-256。Windows 在托盘显示笑脸，Mac 在菜单栏显示笑脸。桌面程序负责选图、预览和导入。若 Codex 暂时还没列出插件，重启客户端。
+
+**更新**　退出表情库后，对 Codex 说「刷新 shin09-stickers 市场，重新安装 chat-stickers@shin09-stickers」。也可以按[更新步骤](INSTALL.md#codex-插件版)操作。再次打开时会按新版插件指定的版本下载程序。更新不会替换图库。
+
+## 独立安装包
+
 | 下载安装包 | 版本 | 适用系统 | 安装与使用 |
 | --- | --- | --- | --- |
-| **[下载 Windows 版（ZIP）](https://github.com/SHIN09-git/chat-stickers/releases/download/v1.1.1/ChatStickers-v1.1.1-win-x64.zip)** | 稳定版 v1.1.1 | Windows x64 | [Windows 指南](INSTALL.md) |
-| **[下载 Mac 版（ZIP）](https://github.com/SHIN09-git/chat-stickers/releases/download/v1.2.0-beta.1/ChatStickers-v1.2.0-beta.1-macOS-universal.zip)** | **测试版** v1.2.0-beta.1 | macOS 13 及以上，Apple 芯片和 Intel 通用 | [Mac 指南](https://github.com/SHIN09-git/chat-stickers/blob/v1.2.0-beta.1/Mac/README.md) |
+| **[下载 Windows 版（ZIP）](https://github.com/SHIN09-git/chat-stickers/releases/download/v1.2.0/ChatStickers-v1.2.0-win-x64.zip)** | 稳定版 v1.2.0 | Windows x64 | [Windows 指南](INSTALL.md) |
+| **[下载 Mac 版（ZIP）](https://github.com/SHIN09-git/chat-stickers/releases/download/v1.2.0/ChatStickers-v1.2.0-macOS-universal.zip)** | **测试版** v1.2.0 | macOS 13 及以上，Apple 芯片和 Intel 通用 | [Mac 指南](https://github.com/SHIN09-git/chat-stickers/blob/main/Mac/README.md) |
 
 Mac 测试版尚未经过 Apple 公证，QQ 收藏导入为实验功能。两个版本的校验文件和更新记录见 [全部版本](https://github.com/SHIN09-git/chat-stickers/releases)。
 
@@ -13,7 +34,7 @@ Mac 测试版尚未经过 Apple 公证，QQ 收藏导入为实验功能。两个
 
 ## 快速安装
 
-**Mac**　解压后，将 `Chat Stickers.app` 拖到「应用程序」再打开。点击菜单栏的笑脸导入表情，点一下表情复制，再回到 Codex 按 `⌘V` 粘贴。首次打开遇到系统提示时，请查看 [Mac 指南](https://github.com/SHIN09-git/chat-stickers/blob/v1.2.0-beta.1/Mac/README.md)。
+**Mac**　解压后，将 `Chat Stickers.app` 拖到「应用程序」再打开。点击菜单栏的笑脸导入表情，点一下表情复制，再回到 Codex 按 `⌘V` 粘贴。首次打开遇到系统提示时，请查看 [Mac 指南](https://github.com/SHIN09-git/chat-stickers/blob/main/Mac/README.md)。
 
 **Windows**　准备好 Codex 桌面端、PowerShell 7 和 Python 3。安装包已包含 [.NET 10 LTS](https://dotnet.microsoft.com/zh-cn/download/dotnet/10.0) 桌面运行时。只有从源码构建时才需要 .NET 10 SDK。
 
@@ -29,7 +50,7 @@ Mac 测试版尚未经过 Apple 公证，QQ 收藏导入为实验功能。两个
 
 ## 开始使用
 
-首次安装时图库为空。下文以 Windows 版为例，Mac 版的操作、权限和数据存放位置见 [Mac 指南](https://github.com/SHIN09-git/chat-stickers/blob/v1.2.0-beta.1/Mac/README.md)。
+首次安装时图库为空。下文以 Windows 版为例，Mac 版的操作、权限和数据存放位置见 [Mac 指南](https://github.com/SHIN09-git/chat-stickers/blob/main/Mac/README.md)。
 
 1. 点击输入框旁的笑脸，打开「导入」菜单，选择「从 QQ 导入」或「选择文件夹」。也可以直接把图片拖入面板。
 2. 在「全部」中按文件名或已识别的标签搜索。搜索「动图」可筛选动画，鼠标停在缩略图上即可预览。
@@ -65,11 +86,17 @@ QQ 导入按本机文件创建时间倒序排列。绿色圆点表示当前 Wind
 - **删除**　核对数量后点「确认删除」。个人表情只移除图库中的副本和关联记录，原文件保留。程序会请求 Windows 将副本移入回收站。
 - **按钮**　在「…」菜单里可以关闭自动粘贴、隐藏笑脸或恢复按钮默认位置。
 
+## 自定义图库文件夹
+
+点「••• → 自定义图库文件夹…」，选择存放位置，再确认复制。首次切换时创建 `ChatStickers-Windows` 或 `ChatStickers-Mac` 子文件夹，复制表情、标签、顺序和设置，保留原件。所选目录里原有的其他图片不会自动导入。
+
+选择已有图库或点「恢复默认图库」时，只切换到那里已有的内容和设置。两边不会自动同步或合并。移动硬盘要先连接再打开。Windows 和 Mac 各用各的图库格式。
+
 ## 数据与隐私
 
 | 操作 | 会使用哪些数据 |
 | --- | --- |
-| 本地导入、搜索和管理 | 图库副本、标签、缩略图、排序和最近记录保存在 `%LOCALAPPDATA%\ChatStickers`。Windows 可能重定向此目录。点击「… → 打开图库文件夹」可查看实际存放的个人收藏。 |
+| 本地导入、搜索和管理 | 图库副本、标签、缩略图、排序和最近记录默认保存在 `%LOCALAPPDATA%\ChatStickers`。Windows 可能重定向此目录。点击「… → 打开图库文件夹」可查看实际存放的个人收藏。 |
 | 开启后识别或补打标签 | 插件用已登录的 Codex 处理编号缩略图，动图最多抽取 6 帧。缩略图可能含有头像、文字等个人信息，请确认愿意交给 Codex 处理后再开启。 |
 | 让 Codex 选图回复 | 本地脚本按关键词、标签和[同义词表](skill/chat-stickers/assets/synonyms.txt)匹配。候选描述和选中图片的本地路径可能进入对话。开关关闭时，脚本不读取图库或返回候选。 |
 | 复制或自动粘贴 | 静图放入 Windows 剪贴板，动图以文件形式复制。程序借助 Windows 辅助功能定位输入框，无法确认目标时保留剪贴板内容供手动粘贴。 |

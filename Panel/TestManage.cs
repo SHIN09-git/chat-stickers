@@ -36,7 +36,7 @@ internal static partial class Test {
             menu.ShowBelow();await Task.Delay(130);
             ShotMenu(picker,menu,Path.Combine(output,"more.png"));
             var entries=menu.Items.OfType<MenuItem>().ToArray();
-            Check(entries.Length==6&&entries.Count(i=>i.IsCheckable)==2,"menu options");
+            Check(entries.Length==7&&entries.Count(i=>i.IsCheckable)==2,"menu options");
             menu.IsOpen=false;
             var folder=entries.Single(x=>x.Header.ToString()=="打开图库文件夹");
             // Use a temporary library only. Never launch a real window from the regression suite.
@@ -197,7 +197,42 @@ internal static partial class Test {
             picker.Hide();
             Check(!picker.Managing && list.SelectionMode==SelectionMode.Single,"management closed");
             await CheckPendingDelete(assets,home);
-            Log("Recognition race, changed file and queue pruning OK");exit=0;
+            Log("Recognition race, changed file and queue pruning OK");
+            var testRoot=Path.Combine(output,Guid.NewGuid().ToString("N"));
+            var loc=new LibraryLocation(Path.Combine(testRoot,"default"));
+            var first=loc.Open(assets);
+            Check(first.Import(original).added==26,"seed library");
+            first.SelectOrder(StickerOrder.Oldest);
+            first.Save(first.All[0].Id);
+            var label=Path.Combine(first.Home,"tags",first.All[0].Id+".json");
+            File.WriteAllText(label,"{}");
+            var place=Directory.CreateDirectory(Path.Combine(testRoot,"存放位置 (A)")).FullName;
+            var target=loc.Destination(place,first.Home);
+            File.WriteAllText(Path.Combine(first.UserFiles,"not-a-sticker.png"),"ignore");
+            var testPicker=new Picker(first,location:loc){Bench=true};
+            testPicker.Launcher.Stop();
+            await testPicker.SwitchHome(target,true);
+            var copy=loc.Open(assets);
+            Check(copy.All.Count==52&&copy.Recent.SequenceEqual(first.Recent)&&copy.Order==StickerOrder.Oldest&&
+                Directory.GetFiles(copy.UserFiles).Length==26&&File.Exists(label)&&
+                File.Exists(Path.Combine(target,"tags",Path.GetFileName(label))),"copies managed images and metadata");
+            Check(testPicker.CreateMoreMenu().Items.OfType<MenuItem>().Any(m=>m.Header.ToString()=="恢复默认图库"),"restore option");
+            foreach(var file in Directory.GetFiles(copy.UserFiles))
+                Check(File.ReadAllBytes(file).SequenceEqual(File.ReadAllBytes(Path.Combine(first.UserFiles,Path.GetFileName(file)))),"image bytes");
+            copy.Paste=!first.Paste;copy.Save();
+            Directory.Move(target,target+"-off");
+            try{loc.Open(assets);throw new Exception("missing location");}catch(IOException){}
+            Directory.Move(target+"-off",target);
+            await testPicker.SwitchHome(loc.Default,false);
+            Check(!loc.Custom&&loc.Open(assets).Paste==first.Paste,"restore original");
+            await testPicker.SwitchHome(target,false);
+            Check(loc.Open(assets).Paste==copy.Paste,"reconnect without overwriting");
+            var collision=Directory.CreateDirectory(Path.Combine(testRoot,"collision","ChatStickers-Windows"));
+            foreach(var item in new[]{collision.FullName,first.UserFiles}){
+                try{loc.Destination(item,copy.Home);throw new Exception("invalid location accepted");}catch(IOException){}
+            }
+            Check(loc.Open(assets).Home==target,"pointer unchanged after collision");
+            Log("Library copy, reconnect, restore, offline and collision OK");exit=0;
           }catch(Exception e){Log(e.ToString());}
           finally{app.Shutdown();}
         });

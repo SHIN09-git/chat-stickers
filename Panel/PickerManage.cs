@@ -25,6 +25,10 @@ public partial class Picker {
         menu.Option("管理表情","M2 2 H7 V7 H2 Z M11 2 H16 V7 H11 Z M2 11 H7 V16 H2 Z M10.5 13.5 L12.5 15.5 L16.5 10.5",
             (_,_)=>BeginManagement()).IsEnabled=!importing;
         menu.Option("打开图库文件夹","M1.5 6 V4 Q1.5 3 3 3 H7 L9 5 H15 Q16.5 5 16.5 6.5 V14 Q16.5 15.5 15 15.5 H3 Q1.5 15.5 1.5 14 Z M2 8 H16",(_,_)=>Folder());
+        menu.Option("自定义图库文件夹…","M2 13 V4 H7 L9 6 H16 V10 M8 15 L14 9 L16 11 L10 17 H8 Z",
+            (_,_)=>ChooseHome(false)).IsEnabled=!importing&&!recognition.Active;
+        if(location.Custom)menu.Option("恢复默认图库","M2 9 L9 2 L16 9 M4 8 V16 H14 V8",
+            (_,_)=>ChooseHome(true)).IsEnabled=!importing&&!recognition.Active;
         if(library.AllowReplies){
             int missing=MissingLabels;
             menu.Option($"补打标签（{missing}）","M2 6 V2 H6 M12 2 H16 V6 M16 12 V16 H12 M6 16 H2 V12 M5 9 H13",FillTags)
@@ -35,10 +39,49 @@ public partial class Picker {
             library.Paste,value=>{library.Paste=value;SavePrefs();});
         Switch("在 Codex 显示表情按钮","M16.5 9 A7.5 7.5 0 1 1 1.5 9 A7.5 7.5 0 1 1 16.5 9 M6.5 7 V7.6 M11.5 7 V7.6 M6 11 Q9 14.5 12 11",
             Launcher.Enabled,Launcher.Toggle);
-        menu.Option("恢复默认位置","M2 2 V7 H7 M2.5 7 A7 7 0 1 1 4 14",(_,_)=>Launcher.ResetAnchor());
+        menu.Option("恢复按钮位置","M2 2 V7 H7 M2.5 7 A7 7 0 1 1 4 14",(_,_)=>Launcher.ResetAnchor());
         menu.Items.Add(new Separator());
         menu.Option("退出","M8 2 H4 Q2 2 2 4 V14 Q2 16 4 16 H8 M7 9 H16 M12 5 L16 9 L12 13",(_,_)=>Quit());
         return menu;
+    }
+    bool switching;
+    async void ChooseHome(bool restore){
+        if(importing||recognition.Active||busy||inDialog||quitting)return;
+        inDialog=true;
+        try{
+            var target=location.Default;
+            if(!restore){
+                var dialog=new Microsoft.Win32.OpenFolderDialog{Title="选择图库存放位置",Multiselect=false};
+                if(dialog.ShowDialog(this)!=true)return;
+                try{target=location.Destination(dialog.FolderName,library.Home);}
+                catch(Exception){Status.Text="请另选位置，避免嵌套或覆盖同名文件夹";return;}
+            }
+            bool copy=!restore&&!Directory.Exists(target);
+            string note=copy?"将复制表情、标签、顺序和设置。保留原件，以后两边独立保存。":"使用该图库原有的表情和设置，不合并或删除当前图库。";
+            if(MessageBox.Show(this,target+"\n\n"+note,copy?"复制图库并切换？":"切换到已有图库？",
+                MessageBoxButton.OKCancel,MessageBoxImage.Question,MessageBoxResult.Cancel)!=MessageBoxResult.OK)return;
+            await SwitchHome(target,copy);
+        }catch(Exception){Status.Text="未切换，请检查磁盘空间和文件夹权限";}
+        finally{inDialog=false;}
+    }
+    internal async Task SwitchHome(string target,bool copy){
+        StopPreview();
+        switching=busy=true;
+        PanelBody.IsEnabled=false;
+        Status.Text=copy?"正在复制图库…":"正在切换图库…";
+        try{
+            var next=await Task.Run(()=>location.Change(library,target,copy));
+            recognition.Updated-=TagProgress;
+            library=next;
+            recognition=new Recognition(library);
+            recognition.Updated+=TagProgress;
+            AutoTags.IsChecked=library.AllowReplies;
+            importSummary="已切换图库，原件已保留";
+            Search.Clear();SelectTab("全部");Refresh();Hint();
+        }finally{
+            PanelBody.IsEnabled=true;
+            switching=busy=false;
+        }
     }
     internal void BeginManagement(){
         if(Managing||Arranging||busy||inDialog||importing)return;
