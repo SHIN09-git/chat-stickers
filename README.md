@@ -1,18 +1,23 @@
 # Chat Stickers · 表情库
 
-在 Windows 版 Codex 里用表情包聊天。从 QQ 或文件夹导入，点一下表情就能放进草稿。默认只在本机导入，不消耗识别 Token。想和 Codex 斗图，可以开启「让 Codex 主动发表情包」。
+用自己的表情包和 Codex 聊天。支持从 QQ 或文件夹批量导入，默认只保存在本机，不消耗识别 Token。想和 Codex 斗图时，可以开启「让 Codex 主动发表情包」。
 
-[下载 Windows x64 安装包](https://github.com/SHIN09-git/chat-stickers/releases/latest) · [.NET 10 LTS](https://dotnet.microsoft.com/zh-cn/download/dotnet/10.0) · [MIT](LICENSE)
+| 下载安装包 | 版本 | 适用系统 | 安装与使用 |
+| --- | --- | --- | --- |
+| **[下载 Windows 版（ZIP）](https://github.com/SHIN09-git/chat-stickers/releases/download/v1.1.0/ChatStickers-v1.1.0-win-x64.zip)** | 稳定版 v1.1.0 | Windows x64 | [Windows 指南](INSTALL.md) |
+| **[下载 Mac 版（ZIP）](https://github.com/SHIN09-git/chat-stickers/releases/download/v1.2.0-beta.1/ChatStickers-v1.2.0-beta.1-macOS-universal.zip)** | **测试版** v1.2.0-beta.1 | macOS 13 及以上，Apple 芯片和 Intel 通用 | [Mac 指南](https://github.com/SHIN09-git/chat-stickers/blob/v1.2.0-beta.1/Mac/README.md) |
 
-[安装与更新](INSTALL.md) · [开始使用](#开始使用) · [导入表情](#导入表情) · [数据与隐私](#数据与隐私) · [许可证](#许可证)
+Mac 测试版尚未经过 Apple 公证，QQ 收藏导入为实验功能。两个版本的校验文件和更新记录见 [全部版本](https://github.com/SHIN09-git/chat-stickers/releases)。
 
-首次安装时图库为空，请先导入自己的图片。Windows 托盘程序负责展示和管理图库，配套的 Skill 供 Codex 选图。笑脸按钮会跟随 Codex 窗口，也可以用鼠标拖到合适的位置。安装无需修改 Codex 客户端。
+[快速安装](#快速安装) · [开始使用](#开始使用) · [导入表情](#导入表情) · [数据与隐私](#数据与隐私) · [MIT 许可证](LICENSE)
 
 ## 快速安装
 
-需要 Windows x64、Codex 桌面端、PowerShell 7 和 Python 3。Windows 安装包已包含 .NET 10 桌面运行时。只有从源码构建时才需要 .NET 10 SDK。
+**Mac**　解压后，将 `Chat Stickers.app` 拖到「应用程序」再打开。点击菜单栏的笑脸导入表情，点一下表情复制，再回到 Codex 按 `⌘V` 粘贴。首次打开遇到系统提示时，请查看 [Mac 指南](https://github.com/SHIN09-git/chat-stickers/blob/v1.2.0-beta.1/Mac/README.md)。
 
-1. 在 [Releases](https://github.com/SHIN09-git/chat-stickers/releases/latest) 下载文件名以 `-win-x64.zip` 结尾的安装包。
+**Windows**　准备好 Codex 桌面端、PowerShell 7 和 Python 3。安装包已包含 [.NET 10 LTS](https://dotnet.microsoft.com/zh-cn/download/dotnet/10.0) 桌面运行时。只有从源码构建时才需要 .NET 10 SDK。
+
+1. 下载上方的 Windows 安装包。升级前，请先从托盘菜单退出旧版。
 2. 完整解压，在能看到 `install.ps1` 的目录打开 PowerShell 7。
 3. 确认脚本来源后运行下面的命令。
 
@@ -20,9 +25,11 @@
 ./install.ps1
 ```
 
-安装后，双击桌面上的「表情库」或点击系统托盘图标。已安装过的用户请先从托盘菜单退出旧版。使用 Git、排查安装失败和卸载的方法见[安装说明](INSTALL.md)。
+安装后，双击桌面上的「表情库」或点击系统托盘图标。笑脸按钮会跟随 Codex 窗口，也可以拖到合适的位置。使用 Git、排查安装失败和卸载的方法见 [Windows 指南](INSTALL.md)。
 
 ## 开始使用
+
+首次安装时图库为空。下文以 Windows 版为例，Mac 版的操作、权限和数据存放位置见 [Mac 指南](https://github.com/SHIN09-git/chat-stickers/blob/v1.2.0-beta.1/Mac/README.md)。
 
 1. 点击输入框旁的笑脸，打开「导入」菜单，选择「从 QQ 导入」或「选择文件夹」。也可以直接把图片拖入面板。
 2. 在「全部」中按文件名或已识别的标签搜索。搜索「动图」可筛选动画，鼠标停在缩略图上即可预览。
