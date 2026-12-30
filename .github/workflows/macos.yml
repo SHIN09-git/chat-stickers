@@ -1,0 +1,28 @@
+name: macOS beta
+on:
+  push:
+    branches: [macos-beta]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare synthetic test images
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet pillow
+          "$RUNNER_TEMP/venv/bin/python" tests/make_fixtures.py "$RUNNER_TEMP/fixtures"
+      - name: Test macOS library
+        run: |
+          swiftc -swift-version 5 Mac/Library.swift Mac/QQ.swift Mac/Tests/main.swift -o "$RUNNER_TEMP/check"
+          "$RUNNER_TEMP/check" "$RUNNER_TEMP/fixtures"
